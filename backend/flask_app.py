@@ -31,7 +31,7 @@ from datetime import datetime, date
 from io import BytesIO
 
 app = Flask(__name__)
-CORS(app, origins=["https://prashant0731.github.io"])
+CORS(app, origins=["https://prashant0731.github.io", "https://prashant0731.github.io/dharam-kaanta"])
 
 # Database configuration - Use Supabase PostgreSQL if available, fallback to SQLite
 DATABASE_URL = os.getenv("DATABASE_URL")
