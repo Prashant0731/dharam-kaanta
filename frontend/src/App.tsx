@@ -1,19 +1,19 @@
-import { FC, useState, useEffect, useCallback } from "react";
-import { ViewName, ToastMessage } from "./types";
-import { getSettings, initializeStorage, isPinLocked, setPinLocked } from "./services/storage";
-import { unlockSystem } from "./services/pinLock";
-import { Topbar } from "./components/Topbar";
-import { Sidebar } from "./components/Sidebar";
-import { PinModal } from "./components/Modal";
-import { Toast } from "./components/Toast";
-import { LightboxModal } from "./components/LightboxModal";
-import { DashboardPage } from "./pages/DashboardPage";
-import { WorkingPage } from "./pages/WorkingPage";
-import { ReportsPage } from "./pages/ReportsPage";
-import { SearchPage } from "./pages/SearchPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { BackupPage } from "./pages/BackupPage";
-import "./index.css";
+import { FC, useState, useEffect, useCallback } from 'react';
+import { ViewName, ToastMessage } from './types';
+import { getSettings, initializeStorage, isPinLocked, setPinLocked } from './services/storage';
+import { unlockSystem } from './services/pinLock';
+import { Topbar } from './components/Topbar';
+import { Sidebar } from './components/Sidebar';
+import { PinModal } from './components/Modal';
+import { Toast } from './components/Toast';
+import { LightboxModal } from './components/LightboxModal';
+import { DashboardPage } from './pages/DashboardPage';
+import { WorkingPage } from './pages/WorkingPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SearchPage } from './pages/SearchPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { BackupPage } from './pages/BackupPage';
+import './index.css';
 
 const viewComponents: Record<ViewName, FC> = {
   dashboard: DashboardPage,
@@ -32,10 +32,10 @@ interface LightboxPhoto {
 }
 
 export const App: FC = () => {
-  const [activeView, setActiveView] = useState<ViewName>("dashboard");
+  const [activeView, setActiveView] = useState<ViewName>('dashboard');
   const [settings, setSettings] = useState<ReturnType<typeof getSettings> | null>(null);
   const [showPinModal, setShowPinModal] = useState(false);
-  const [pinError, setPinError] = useState("");
+  const [pinError, setPinError] = useState('');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [lightboxPhotos, setLightboxPhotos] = useState<LightboxPhoto[]>([]);
@@ -59,10 +59,39 @@ export const App: FC = () => {
     init();
   }, []);
 
+  // Sync settings when localStorage changes (from SettingsPage or other tabs)
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'dharam_kaanta_settings' && e.newValue) {
+        try {
+          const newSettings = JSON.parse(e.newValue);
+          setSettings(newSettings);
+        } catch {
+          // Ignore parse errors
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  // Handle navigation events from other components
+  useEffect(() => {
+    const handleNavigate = (e: CustomEvent) => {
+      const view = e.detail as ViewName;
+      if (view && viewComponents[view]) {
+        setActiveView(view);
+        localStorage.setItem('dharam_kaanta_active_view', view);
+      }
+    };
+    window.addEventListener('dharam-kaanta-navigate', handleNavigate as EventListener);
+    return () => window.removeEventListener('dharam-kaanta-navigate', handleNavigate as EventListener);
+  }, []);
+
   // Handle view change
   const handleViewChange = useCallback((view: string) => {
     setActiveView(view as ViewName);
-    localStorage.setItem("dharam_kaanta_active_view", view);
+    localStorage.setItem('dharam_kaanta_active_view', view);
   }, []);
 
   // Handle logout - lock system
@@ -75,7 +104,7 @@ export const App: FC = () => {
   const handleOperatorChange = useCallback((name: string) => {
     const updated = getSettings();
     updated.activeOperator = name;
-    localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updated));
+    localStorage.setItem('dharam_kaanta_settings', JSON.stringify(updated));
     setSettings({ ...updated });
   }, []);
 
@@ -85,15 +114,15 @@ export const App: FC = () => {
     if (pin === s.pin) {
       unlockSystem();
       setShowPinModal(false);
-      setPinError("");
-      showToast("System unlocked.", "success");
+      setPinError('');
+      showToast('System unlocked.', 'success');
     } else {
-      setPinError("Incorrect PIN. Try again.");
+      setPinError('Incorrect PIN. Try again.');
     }
   }, []);
 
   // Toast system
-  const showToast = useCallback((message: string, type: ToastMessage["type"] = "info") => {
+  const showToast = useCallback((message: string, type: ToastMessage['type'] = 'info') => {
     const id = Date.now().toString();
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
@@ -126,23 +155,23 @@ export const App: FC = () => {
     const handleLogoutEvent = () => {
       handleLogout();
     };
-    window.addEventListener("dharam-kaanta-logout", handleLogoutEvent);
-    return () => window.removeEventListener("dharam-kaanta-logout", handleLogoutEvent);
+    window.addEventListener('dharam-kaanta-logout', handleLogoutEvent);
+    return () => window.removeEventListener('dharam-kaanta-logout', handleLogoutEvent);
   }, [handleLogout]);
 
   // Handlers for topbar dropdown
   const handleOpenSettings = useCallback(() => {
-    handleViewChange("settings");
+    handleViewChange('settings');
   }, [handleViewChange]);
 
   const handleOpenUsers = useCallback(() => {
-    handleViewChange("users"); // Go to Users view (Settings page)
+    handleViewChange('users'); // Go to Users view (Settings page)
   }, [handleViewChange]);
 
   if (!isInitialized) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-page)" }}>
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent" />
+      <div className='min-h-screen flex items-center justify-center' style={{ background: 'var(--bg-page)' }}>
+        <div className='animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent' />
       </div>
     );
   }
@@ -150,7 +179,7 @@ export const App: FC = () => {
   const ActiveViewComponent = viewComponents[activeView];
 
   return (
-    <div className="app-container">
+    <div className='app-container'>
       {/* PIN Lock Modal - Shows on startup if locked */}
       <PinModal
         isOpen={showPinModal}
@@ -168,7 +197,7 @@ export const App: FC = () => {
 
       {/* Topbar - Outside app-shell per reference HTML */}
       <Topbar
-        activeOperator={settings?.activeOperator || "Operator 1"}
+        activeOperator={settings?.activeOperator || 'Operator 1'}
         onOperatorChange={handleOperatorChange}
         onLogout={handleLogout}
         onOpenSettings={handleOpenSettings}
@@ -176,7 +205,7 @@ export const App: FC = () => {
       />
 
       {/* Main App Shell - Only contains Sidebar and Main Content */}
-      <div className="app-shell">
+      <div className='app-shell'>
         {/* Sidebar */}
         <Sidebar
           activeView={activeView}
@@ -184,13 +213,13 @@ export const App: FC = () => {
         />
 
         {/* Main Content */}
-        <main className="main-content">
+        <main className='main-content'>
           <ActiveViewComponent />
         </main>
       </div>
 
       {/* Toast Container */}
-      <div className="toast-container" role="region" aria-label="Notifications">
+      <div className='toast-container' role='region' aria-label='Notifications'>
         {toasts.map(toast => (
           <Toast
             key={toast.id}
