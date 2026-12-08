@@ -518,3 +518,225 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .modal-backdrop.open {
   display: flex;
 }
+/* ==========================================================================
+   BUTTON COMPONENT STYLES (for React Button component)
+   ========================================================================== */
+
+/* Base button styles */
+.btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.btn-base:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+}
+
+.btn-base:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Size variants */
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.btn-md {
+  padding: 9px 16px;
+  font-size: 13.5px;
+}
+
+.btn-lg {
+  padding: 12px 24px;
+  font-size: 15px;
+}
+
+.btn-sq {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+/* Variant: Primary (Blue) */
+.btn-primary-override {
+  background: var(--btn-blue);
+  color: var(--white);
+}
+
+.btn-primary-override:hover:not(:disabled) {
+  background: var(--btn-blue-hover);
+}
+
+/* Variant: Subtle (Gray) */
+.btn-subtle-override {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.btn-subtle-override:hover:not(:disabled) {
+  background: #cbd5e1;
+}
+
+/* Variant: Danger (Red) */
+.btn-red {
+  background: var(--red-delete);
+  color: var(--white);
+}
+
+.btn-red:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Variant: Ghost (Transparent) */
+.btn-ghost {
+  background: transparent;
+  color: var(--text-dark);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-tint);
+}
+
+/* Variant: Save (Green) */
+.btn-green {
+  background: var(--green-save);
+  color: var(--white);
+}
+
+.btn-green:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Variant: Print (Purple) */
+.btn-purple {
+  background: var(--purple-report);
+  color: var(--white);
+}
+
+.btn-purple:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Variant: Clear (Blue) */
+.btn-blue-clear {
+  background: var(--blue-clear);
+  color: var(--white);
+}
+
+.btn-blue-clear:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Large button variants for Working Page */
+.btn-big-save {
+  background: var(--green-save);
+  color: var(--white);
+  border: none;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.btn-big-save:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-big-clear {
+  background: var(--blue-clear);
+  color: var(--white);
+  border: none;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.btn-big-clear:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-big-report {
+  background: var(--purple-report);
+  color: var(--white);
+  border: none;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
+}
+
+.btn-big-report:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Spinner for loading state */
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  animation: spin 1s linear infinite;
+  margin-right: 6px;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Square button variants for action buttons */
+.sq-btn {
+  width: 31px;
+  height: 31px;
+  border: none;
+  border-radius: 7px;
+  color: var(--white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sq-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.sq-edit {
+  background: var(--btn-blue);
+}
+
+.sq-print {
+  background: var(--purple-report);
+}
+
+.sq-del {
+  background: var(--red-delete);
+}
