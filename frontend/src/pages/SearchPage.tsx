@@ -1,10 +1,8 @@
 import { FC, useState, useEffect, useMemo } from 'react';
 import { 
-  Search, 
   Edit2,
   Printer,
-  Trash2,
-  X
+  Trash2
 } from 'lucide-react';
 import { Entry, Settings } from '../types';
 import { getSettings, getEntries } from '../services/storage';
@@ -30,9 +28,9 @@ export const SearchPage: FC = () => {
     return () => window.removeEventListener('storage', loadData);
   }, []);
 
-  // Search entries
+  // Search entries - show all if empty, filter if search term
   const matchedEntries = useMemo(() => {
-    if (!searchTerm.trim()) return [];
+    if (!searchTerm.trim()) return entries;
     const term = searchTerm.toLowerCase().trim();
     return entries.filter(entry =>
       (entry.vehicleNo || '').toLowerCase().includes(term) ||
@@ -57,7 +55,7 @@ export const SearchPage: FC = () => {
     if (thumbs.length === 0) {
       return (
         <div className="photos-cell">
-          <span className="thumb-placeholder">\u2014</span>
+          <span className="thumb-placeholder">—</span>
         </div>
       );
     }
@@ -89,8 +87,9 @@ export const SearchPage: FC = () => {
   };
 
   const handleEdit = (entry: Entry) => {
-    console.log('Edit entry:', entry);
-    // In a real app, this would navigate to working page with entry data
+    // Dispatch custom event to navigate to working page with entry data
+    window.dispatchEvent(new CustomEvent('dharam-kaanta-edit-entry', { detail: entry }));
+    window.dispatchEvent(new CustomEvent('dharam-kaanta-goto-working'));
   };
 
   const handleDelete = (id: number) => {
@@ -116,120 +115,96 @@ export const SearchPage: FC = () => {
     <div className="view-section active" id="view-search">
       <div className="panel-card">
         <div className="panel-header">
-          <div className="panel-title">
-            <span>??</span>
-            <span>Global Search</span>
-          </div>
+          <div className="panel-title">Instant Multi-Field Search</div>
         </div>
-
         <div className="panel-body">
-          {/* Search Input */}
-          <div className="mb-6">
-            <div className="relative max-w-2xl">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                className="w-full pl-12 pr-4 py-3 border-2 border-border-soft rounded-lg text-lg font-medium bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
-                placeholder="Search by Vehicle No., Party Name, Material, Invoice No., Remark..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                autoFocus
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  onClick={() => setSearchTerm('')}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-            <p className="text-sm text-slate-500 mt-2">
-              {matchedEntries.length} record{matchedEntries.length !== 1 ? 's' : ''} found
-            </p>
+          {/* Filter Bar with Search Input */}
+          <div className="filter-bar" style={{ boxShadow: 'none', background: 'var(--bg-tint)' }}>
+            <input
+              type="text"
+              id="globalSearchInput"
+              className="filter-input"
+              style={{ flex: 2, minWidth: '220px' }}
+              placeholder="Search Vehicle No, Party Name, Material, Invoice No, or Remark..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Button variant="subtle" onClick={() => setSearchTerm('')}>
+              Clear
+            </Button>
           </div>
 
           {/* Results Table */}
-          <div className="table-card">
-            <div className="table-scroll">
-              <table className="data-table">
-                <thead>
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>S.No.</th><th>Date & Time</th><th>Vehicle No.</th><th>Party Name</th>
+                  <th>Material</th><th>Net (Kg)</th><th>Invoice</th><th>Photos</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="searchTableBody">
+                {matchedEntries.length === 0 ? (
                   <tr>
-                    <th style={{ width: '50px' }}>S.No.</th>
-                    <th style={{ width: '150px' }}>Date / Time</th>
-                    <th style={{ width: '130px' }}>Vehicle No.</th>
-                    <th style={{ width: '180px' }}>Party Name</th>
-                    <th style={{ width: '120px' }}>Material</th>
-                    <th style={{ width: '110px' }}>Net (Kg)</th>
-                    <th style={{ width: '100px' }}>Invoice</th>
-                    <th style={{ width: '140px' }}>Photos</th>
-                    <th style={{ width: '100px' }}>Actions</th>
+                    <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                      {searchTerm ? 'No matching records.' : 'No entries yet. Add some data from the Working Panel.'}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {matchedEntries.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
-                        {searchTerm ? 'No matching records.' : 'Enter a search term to find records.'}
+                ) : (
+                  matchedEntries.map((entry, index) => (
+                    <tr key={entry.id}>
+                      <td>{index + 1}</td>
+                      <td>
+                        {entry.date}
+                        <span className="sub-date">{entry.time}</span>
                       </td>
-                    </tr>
-                  ) : (
-                    matchedEntries.map((entry, index) => (
-                      <tr key={entry.id}>
-                        <td>{index + 1}</td>
-                        <td>
-                          {entry.date}
-                          <span className="sub-date">{entry.time}</span>
-                        </td>
-                        <td><strong>{entry.vehicleNo}</strong></td>
-                        <td className="cell-left">{entry.partyName || '-'}</td>
-                        <td><span className="badge">{entry.material || '-'}</span></td>
-                        <td><strong>{entry.net?.toLocaleString() || '-'}</strong></td>
-                        <td>
+                      <td><strong>{entry.vehicleNo}</strong></td>
+                      <td className="cell-left">{entry.partyName || '-'}</td>
+                      <td><span className="badge">{entry.material || '-'}</span></td>
+                      <td><strong>{entry.net?.toLocaleString() || '-'}</strong></td>
+                      <td>
+                        <button 
+                          type="button" 
+                          className="invoice-link"
+                          onClick={() => openSlip(entry)}
+                        >
+                          {entry.invoiceNo || '-'}
+                        </button>
+                      </td>
+                      <td>{buildPhotosCell(entry.photos || {})}</td>
+                      <td>
+                        <div className="action-btns">
                           <button 
                             type="button" 
-                            className="invoice-link"
+                            className="sq-btn sq-edit" 
+                            title="Edit" 
+                            onClick={() => handleEdit(entry)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button 
+                            type="button" 
+                            className="sq-btn sq-print" 
+                            title="Print Report Slip" 
                             onClick={() => openSlip(entry)}
                           >
-                            {entry.invoiceNo || '-'}
+                            <Printer className="w-4 h-4" />
                           </button>
-                        </td>
-                        <td>{buildPhotosCell(entry.photos || {})}</td>
-                        <td>
-                          <div className="action-btns">
-                            <button 
-                              type="button" 
-                              className="sq-btn sq-edit" 
-                              title="Edit" 
-                              onClick={() => handleEdit(entry)}
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button 
-                              type="button" 
-                              className="sq-btn sq-print" 
-                              title="Print Report Slip" 
-                              onClick={() => openSlip(entry)}
-                            >
-                              <Printer className="w-4 h-4" />
-                            </button>
-                            <button 
-                              type="button" 
-                              className="sq-btn sq-del" 
-                              title="Delete" 
-                              onClick={() => handleDelete(entry.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                          <button 
+                            type="button" 
+                            className="sq-btn sq-del" 
+                            title="Delete" 
+                            onClick={() => handleDelete(entry.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -269,7 +244,7 @@ export const SearchPage: FC = () => {
               <p>GSTIN: {settings.gst}</p>
               <span className="slip-subtitle">VEHICLE WEIGHT REPORT</span>
             </div>
-            
+
             <table className="slip-table">
               <tbody>
                 <tr>
@@ -280,12 +255,16 @@ export const SearchPage: FC = () => {
                 <tr>
                   <td className="slip-label">Date / Time</td>
                   <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.date} / {showSlipModal.time}</td>
+                  <td className="slip-value">
+                    {showSlipModal.date} / {showSlipModal.time}
+                  </td>
                 </tr>
                 <tr>
                   <td className="slip-label">Vehicle No.</td>
                   <td className="slip-colon">:</td>
-                  <td className="slip-value"><strong>{showSlipModal.vehicleNo}</strong></td>
+                  <td className="slip-value">
+                    <strong>{showSlipModal.vehicleNo}</strong>
+                  </td>
                 </tr>
                 <tr>
                   <td className="slip-label">Party Name</td>
@@ -300,17 +279,23 @@ export const SearchPage: FC = () => {
                 <tr>
                   <td className="slip-label">Gross Weight</td>
                   <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.gross?.toLocaleString() || '-'} Kg</td>
+                  <td className="slip-value">
+                    {showSlipModal.gross?.toLocaleString() || '-'} Kg
+                  </td>
                 </tr>
                 <tr>
                   <td className="slip-label">Tare Weight</td>
                   <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.tare?.toLocaleString() || '-'} Kg</td>
+                  <td className="slip-value">
+                    {showSlipModal.tare?.toLocaleString() || '-'} Kg
+                  </td>
                 </tr>
                 <tr className="slip-net-row">
                   <td className="slip-label">Net Weight</td>
                   <td className="slip-colon">:</td>
-                  <td className="slip-value"><strong>{showSlipModal.net?.toLocaleString() || '-'} Kg</strong></td>
+                  <td className="slip-value">
+                    <strong>{showSlipModal.net?.toLocaleString() || '-'} Kg</strong>
+                  </td>
                 </tr>
                 <tr>
                   <td className="slip-label">Entry/Exit</td>
@@ -343,7 +328,9 @@ export const SearchPage: FC = () => {
                     {photo.src ? (
                       <img src={photo.src} alt={photo.label} />
                     ) : (
-                      <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>No Photo Attached</div>
+                      <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>
+                        No Photo Attached
+                      </div>
                     )}
                   </div>
                 </div>
@@ -354,7 +341,7 @@ export const SearchPage: FC = () => {
               <div>Driver Signature</div>
               <div>Operator: {showSlipModal.operator}</div>
             </div>
-            
+
             <div className="text-center mt-6">
               <Button variant="print" onClick={() => window.print()}>
                 <Printer className="w-4 h-4" />

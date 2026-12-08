@@ -1,19 +1,19 @@
-import { FC, useState, useEffect, useCallback } from 'react';
-import { ViewName, ToastMessage } from './types';
-import { getSettings, initializeStorage, isPinLocked, setPinLocked } from './services/storage';
-import { unlockSystem } from './services/pinLock';
-import { Topbar } from './components/Topbar';
-import { Sidebar } from './components/Sidebar';
-import { PinModal } from './components/Modal';
-import { Toast } from './components/Toast';
-import { LightboxModal } from './components/LightboxModal';
-import { DashboardPage } from './pages/DashboardPage';
-import { WorkingPage } from './pages/WorkingPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { SearchPage } from './pages/SearchPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { BackupPage } from './pages/BackupPage';
-import './index.css';
+import { FC, useState, useEffect, useCallback } from "react";
+import { ViewName, ToastMessage } from "./types";
+import { getSettings, initializeStorage, isPinLocked, setPinLocked } from "./services/storage";
+import { unlockSystem } from "./services/pinLock";
+import { Topbar } from "./components/Topbar";
+import { Sidebar } from "./components/Sidebar";
+import { PinModal } from "./components/Modal";
+import { Toast } from "./components/Toast";
+import { LightboxModal } from "./components/LightboxModal";
+import { DashboardPage } from "./pages/DashboardPage";
+import { WorkingPage } from "./pages/WorkingPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { SearchPage } from "./pages/SearchPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { BackupPage } from "./pages/BackupPage";
+import "./index.css";
 
 const viewComponents: Record<ViewName, FC> = {
   dashboard: DashboardPage,
@@ -21,6 +21,7 @@ const viewComponents: Record<ViewName, FC> = {
   reports: ReportsPage,
   search: SearchPage,
   settings: SettingsPage,
+  users: SettingsPage, // Users view goes to Settings page (users tab)
   backup: BackupPage,
 };
 
@@ -31,10 +32,10 @@ interface LightboxPhoto {
 }
 
 export const App: FC = () => {
-  const [activeView, setActiveView] = useState<ViewName>('dashboard');
+  const [activeView, setActiveView] = useState<ViewName>("dashboard");
   const [settings, setSettings] = useState<ReturnType<typeof getSettings> | null>(null);
   const [showPinModal, setShowPinModal] = useState(false);
-  const [pinError, setPinError] = useState('');
+  const [pinError, setPinError] = useState("");
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [lightboxPhotos, setLightboxPhotos] = useState<LightboxPhoto[]>([]);
@@ -61,15 +62,7 @@ export const App: FC = () => {
   // Handle view change
   const handleViewChange = useCallback((view: string) => {
     setActiveView(view as ViewName);
-    localStorage.setItem('dharam_kaanta_active_view', view);
-  }, []);
-
-  // Handle operator change
-  const handleOperatorChange = useCallback((name: string) => {
-    const updated = getSettings();
-    updated.activeOperator = name;
-    localStorage.setItem('dharam_kaanta_settings', JSON.stringify(updated));
-    setSettings({ ...updated });
+    localStorage.setItem("dharam_kaanta_active_view", view);
   }, []);
 
   // Handle logout - lock system
@@ -78,21 +71,29 @@ export const App: FC = () => {
     setShowPinModal(true);
   }, []);
 
+  // Handle operator change
+  const handleOperatorChange = useCallback((name: string) => {
+    const updated = getSettings();
+    updated.activeOperator = name;
+    localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updated));
+    setSettings({ ...updated });
+  }, []);
+
   // Handle PIN unlock
   const handleUnlock = useCallback((pin: string) => {
     const s = getSettings();
     if (pin === s.pin) {
       unlockSystem();
       setShowPinModal(false);
-      setPinError('');
-      showToast('System unlocked.', 'success');
+      setPinError("");
+      showToast("System unlocked.", "success");
     } else {
-      setPinError('Incorrect PIN. Try again.');
+      setPinError("Incorrect PIN. Try again.");
     }
   }, []);
 
   // Toast system
-  const showToast = useCallback((message: string, type: ToastMessage['type'] = 'info') => {
+  const showToast = useCallback((message: string, type: ToastMessage["type"] = "info") => {
     const id = Date.now().toString();
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
@@ -120,19 +121,27 @@ export const App: FC = () => {
     (window as any).openLightbox = openLightbox;
   }, [showToast, openLightbox]);
 
+  // Handle logout event from Sidebar
+  useEffect(() => {
+    const handleLogoutEvent = () => {
+      handleLogout();
+    };
+    window.addEventListener("dharam-kaanta-logout", handleLogoutEvent);
+    return () => window.removeEventListener("dharam-kaanta-logout", handleLogoutEvent);
+  }, [handleLogout]);
+
   // Handlers for topbar dropdown
   const handleOpenSettings = useCallback(() => {
-    handleViewChange('settings');
+    handleViewChange("settings");
   }, [handleViewChange]);
 
   const handleOpenUsers = useCallback(() => {
-    handleViewChange('settings'); // Users tab is in Settings page
-    // Could add a specific tab parameter if needed
+    handleViewChange("users"); // Go to Users view (Settings page)
   }, [handleViewChange]);
 
   if (!isInitialized) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg-page)' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg-page)" }}>
         <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent" />
       </div>
     );
@@ -157,30 +166,27 @@ export const App: FC = () => {
         initialIndex={lightboxIndex}
       />
 
-      {/* Main App Shell */}
+      {/* Topbar - Outside app-shell per reference HTML */}
+      <Topbar
+        activeOperator={settings?.activeOperator || "Operator 1"}
+        onOperatorChange={handleOperatorChange}
+        onLogout={handleLogout}
+        onOpenSettings={handleOpenSettings}
+        onOpenUsers={handleOpenUsers}
+      />
+
+      {/* Main App Shell - Only contains Sidebar and Main Content */}
       <div className="app-shell">
-        {/* Topbar */}
-        <Topbar
-          activeOperator={settings?.activeOperator || 'Operator 1'}
-          onOperatorChange={handleOperatorChange}
-          onLogout={handleLogout}
-          onOpenSettings={handleOpenSettings}
-          onOpenUsers={handleOpenUsers}
+        {/* Sidebar */}
+        <Sidebar
+          activeView={activeView}
+          onViewChange={handleViewChange}
         />
 
-        {/* App Shell with Sidebar and Main Content */}
-        <div className="app-shell-inner">
-          {/* Sidebar */}
-          <Sidebar
-            activeView={activeView}
-            onViewChange={handleViewChange}
-          />
-
-          {/* Main Content */}
-          <main className="main-content">
-            <ActiveViewComponent />
-          </main>
-        </div>
+        {/* Main Content */}
+        <main className="main-content">
+          <ActiveViewComponent />
+        </main>
       </div>
 
       {/* Toast Container */}

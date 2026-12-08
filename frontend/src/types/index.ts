@@ -1,6 +1,8 @@
-export type UserRole = 'admin' | 'operator';
+export type UserRole = "admin" | "operator";
 
-export type ExportOptions = 'excel' | 'pdf' | 'word';
+export type ExportOptions = "excel" | "pdf" | "word";
+
+export type EntryExitType = "Entry" | "Exit" | "Gross Only" | "Tare Only";
 
 export interface Entry {
   id: number;
@@ -13,7 +15,7 @@ export interface Entry {
   gross: number;
   tare: number;
   net: number;
-  entryExit: 'Entry' | 'Exit';
+  entryExit: EntryExitType;
   remark: string;
   operator: string;
   photos: {
@@ -45,12 +47,12 @@ export interface User {
   pin?: string;
 }
 
-export type ViewName = 'dashboard' | 'working' | 'reports' | 'search' | 'settings' | 'backup';
+export type ViewName = "dashboard" | "working" | "reports" | "search" | "settings" | "users" | "backup";
 
 export interface ToastMessage {
   id: string;
   message: string;
-  type: 'success' | 'error' | 'warning' | 'info';
+  type: "success" | "error" | "warning" | "info";
 }
 
 export interface ConfirmDialogOptions {
@@ -75,7 +77,7 @@ export interface WeighbridgeEntry {
   gross: number;
   tare: number;
   net: number;
-  entryExit: 'Entry' | 'Exit';
+  entryExit: EntryExitType;
   remark: string;
   operator: string;
   photos: {
