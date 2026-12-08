@@ -690,5 +690,8 @@ def test_sheets_connection():
 
 if __name__ == "__main__":
     init_db()
-    print(f"Starting Dharam Kaanta API on http://localhost:8000 (DB: {DB_TYPE})")
-    app.run(host="0.0.0.0", port=8000, debug=True)
+    import os
+    port = int(os.environ.get("PORT", 8000))
+    print(f"Starting Dharam Kaanta API on http://localhost:{port} (DB: {DB_TYPE})")
+    app.run(host="0.0.0.0", port=port, debug=True)
+
