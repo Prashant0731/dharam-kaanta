@@ -340,23 +340,23 @@ def bulk_create():
 def get_stats():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT COUNT(*) FROM entries")
-    total = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*) FROM entries WHERE saved = " + get_placeholder(), (True if DB_TYPE == "postgres" else 1,))
-    saved = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) as cnt FROM entries")
+    total = cursor.fetchone()["cnt"]
+    cursor.execute("SELECT COUNT(*) as cnt FROM entries WHERE saved = " + get_placeholder(), (True if DB_TYPE == "postgres" else 1,))
+    saved = cursor.fetchone()["cnt"]
     
     # Use DATE() for cross-database compatibility
     if DB_TYPE == "postgres":
-        cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = CURRENT_DATE")
-        today = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) as cnt FROM entries WHERE DATE(created_at) = CURRENT_DATE")
+        today = cursor.fetchone()["cnt"]
     else:
-        cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = DATE('now')")
-        today = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) as cnt FROM entries WHERE DATE(created_at) = DATE('now')")
+        today = cursor.fetchone()["cnt"]
     
-    cursor.execute("SELECT COALESCE(SUM(net), 0) FROM entries")
-    total_weight = cursor.fetchone()[0]
-    cursor.execute("SELECT COALESCE(SUM(money), 0) FROM entries")
-    total_revenue = cursor.fetchone()[0]
+    cursor.execute("SELECT COALESCE(SUM(net), 0) as total_net FROM entries")
+    total_weight = cursor.fetchone()["total_net"]
+    cursor.execute("SELECT COALESCE(SUM(money), 0) as total_money FROM entries")
+    total_revenue = cursor.fetchone()["total_money"]
     conn.close()
     
     return jsonify({
