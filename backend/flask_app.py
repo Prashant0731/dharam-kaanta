@@ -262,7 +262,8 @@ def update_entry(entry_id):
     data = request.get_json()
     conn = get_db()
     cursor = conn.cursor()
-    existing = cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,)).fetchone()
+    cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,))
+    existing = cursor.fetchone()
     if not existing:
         conn.close()
         return jsonify({"error": "Entry not found"}), 404
@@ -339,17 +340,23 @@ def bulk_create():
 def get_stats():
     conn = get_db()
     cursor = conn.cursor()
-    total = cursor.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
-    saved = cursor.execute("SELECT COUNT(*) FROM entries WHERE saved = " + get_placeholder(), (True if DB_TYPE == "postgres" else 1,)).fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM entries")
+    total = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM entries WHERE saved = " + get_placeholder(), (True if DB_TYPE == "postgres" else 1,))
+    saved = cursor.fetchone()[0]
     
     # Use DATE() for cross-database compatibility
     if DB_TYPE == "postgres":
-        today = cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = CURRENT_DATE").fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = CURRENT_DATE")
+        today = cursor.fetchone()[0]
     else:
-        today = cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = DATE('now')").fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM entries WHERE DATE(created_at) = DATE('now')")
+        today = cursor.fetchone()[0]
     
-    total_weight = cursor.execute("SELECT COALESCE(SUM(net), 0) FROM entries").fetchone()[0]
-    total_revenue = cursor.execute("SELECT COALESCE(SUM(money), 0) FROM entries").fetchone()[0]
+    cursor.execute("SELECT COALESCE(SUM(net), 0) FROM entries")
+    total_weight = cursor.fetchone()[0]
+    cursor.execute("SELECT COALESCE(SUM(money), 0) FROM entries")
+    total_revenue = cursor.fetchone()[0]
     conn.close()
     
     return jsonify({
