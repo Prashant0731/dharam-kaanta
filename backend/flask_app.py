@@ -56,6 +56,11 @@ def get_db():
         conn.row_factory = sqlite3.Row
         return conn
 
+
+def get_placeholder():
+    """Return the correct SQL parameter placeholder for the current database type."""
+    return "%s" if DB_TYPE == "postgres" else "?"
+
 def init_db():
     """Initialize database tables - works for both PostgreSQL and SQLite"""
     conn = get_db()
@@ -86,6 +91,12 @@ def init_db():
             cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS tyre_type TEXT DEFAULT 'Radial'")
         except Exception:
             pass  # Column already exists
+        
+        # Migration: Add tare_photo column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS tare_photo TEXT")
+        except Exception:
+            pass  # Column already exists
     else:
         # SQLite syntax
         cursor.execute("""
@@ -109,6 +120,12 @@ def init_db():
         # Migration: Add tyre_type column if it doesn't exist
         try:
             cursor.execute("ALTER TABLE entries ADD COLUMN tyre_type TEXT DEFAULT 'Radial'")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+        
+        # Migration: Add tare_photo column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN tare_photo TEXT")
         except sqlite3.OperationalError:
             pass  # Column already exists
     
@@ -184,18 +201,19 @@ def get_entries():
     
     query = "SELECT * FROM entries WHERE 1=1"
     params = []
+    ph = get_placeholder()
     
     if search:
-        query += " AND vehicle ILIKE %s"
+        query += f" AND vehicle ILIKE {ph}"
         params.append(f"%{search}%")
     if date_from:
-        query += " AND created_at >= %s"
+        query += f" AND created_at >= {ph}"
         params.append(date_from)
     if date_to:
-        query += " AND created_at <= %s"
+        query += f" AND created_at <= {ph}"
         params.append(date_to)
     
-    query += " ORDER BY created_at DESC LIMIT %s OFFSET %s"
+    query += f" ORDER BY created_at DESC LIMIT {ph} OFFSET {ph}"
     params.extend([limit, skip])
     
     cursor.execute(query, params)
@@ -208,7 +226,7 @@ def get_entry(entry_id):
     conn = get_db()
     cursor = conn.cursor()
     
-    cursor.execute("SELECT * FROM entries WHERE id = %s", (entry_id,))
+    cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,))
     row = cursor.fetchone()
     conn.close()
     if not row:
@@ -225,14 +243,16 @@ def create_entry():
     conn = get_db()
     cursor = conn.cursor()
     
-    cursor.execute("""
-        INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, saved, created_at, updated_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-    """, (entry_id, data["sno"], data.get("tyre_type", "Radial"), data.get("vehicle"), data.get("tare"), data.get("gross"),
-          net, money, data.get("vehiclePhoto"), data.get("grossPhoto"), False, now, now))
+    ph = get_placeholder()
+    query = (
+        "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, saved, created_at, updated_at) "
+        "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
+    )
+    cursor.execute(query, (entry_id, data["sno"], data.get("tyre_type", "Radial"), data.get("vehicle"), data.get("tare"), data.get("gross"),
+          net, money, data.get("vehiclePhoto"), data.get("grossPhoto"), data.get("tarePhoto"), False, now, now))
     conn.commit()
     
-    cursor.execute("SELECT * FROM entries WHERE id = %s", (entry_id,))
+    cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,))
     row = cursor.fetchone()
     conn.close()
     return jsonify(row_to_dict(row)), 201
@@ -242,7 +262,7 @@ def update_entry(entry_id):
     data = request.get_json()
     conn = get_db()
     cursor = conn.cursor()
-    existing = cursor.execute("SELECT * FROM entries WHERE id = %s", (entry_id,)).fetchone()
+    existing = cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,)).fetchone()
     if not existing:
         conn.close()
         return jsonify({"error": "Entry not found"}), 404
@@ -252,28 +272,29 @@ def update_entry(entry_id):
         data.get("gross", existing["gross"])
     )
     
+    ph = get_placeholder()
     update_fields = []
     params = []
-    for field in ["tyre_type", "vehicle", "tare", "gross", "vehicle_photo", "gross_photo", "saved"]:
+    for field in ["tyre_type", "vehicle", "tare", "gross", "vehicle_photo", "gross_photo", "tare_photo", "saved"]:
         if field in data:
-            update_fields.append(f"{field} = %s")
+            update_fields.append(field + " = " + ph)
             val = data[field]
             if field == "saved":
                 val = val if DB_TYPE == "postgres" else (1 if val else 0)
             params.append(val)
-    
-    update_fields.append("net = %s")
+
+    update_fields.append("net = " + ph)
     params.append(net)
-    update_fields.append("money = %s")
+    update_fields.append("money = " + ph)
     params.append(money)
-    update_fields.append("updated_at = %s")
+    update_fields.append("updated_at = " + ph)
     params.append(datetime.now().isoformat())
     params.append(entry_id)
-    
-    cursor.execute(f"UPDATE entries SET {', '.join(update_fields)} WHERE id = %s", params)
+
+    cursor.execute("UPDATE entries SET " + ", ".join(update_fields) + " WHERE id = " + ph, params)
     conn.commit()
     
-    cursor.execute("SELECT * FROM entries WHERE id = %s", (entry_id,))
+    cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,))
     row = cursor.fetchone()
     conn.close()
     return jsonify(row_to_dict(row))
@@ -282,7 +303,7 @@ def update_entry(entry_id):
 def delete_entry(entry_id):
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM entries WHERE id = %s", (entry_id,))
+    cursor.execute("DELETE FROM entries WHERE id = " + get_placeholder(), (entry_id,))
     conn.commit()
     conn.close()
     return jsonify({"message": "Entry deleted"})
@@ -298,15 +319,17 @@ def bulk_create():
     for entry in entries:
         net, money = calc_net_money(entry.get("tare"), entry.get("gross"))
         entry_id = str(uuid.uuid4())
-        cursor.execute("""
-            INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, saved, created_at, updated_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """, (entry_id, entry["sno"], entry.get("tyre_type", "Radial"), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
-              net, money, entry.get("vehiclePhoto"), entry.get("grossPhoto"), False, now, now))
+        ph = get_placeholder()
+        query = (
+            "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, saved, created_at, updated_at) "
+            "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
+        )
+        cursor.execute(query, (entry_id, entry["sno"], entry.get("tyre_type", "Radial"), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
+              net, money, entry.get("vehiclePhoto"), entry.get("grossPhoto"), entry.get("tarePhoto"), False, now, now))
         created_ids.append(entry_id)
     conn.commit()
     
-    placeholders = ",".join(["%s"] * len(created_ids))
+    placeholders = ",".join([get_placeholder() for _ in created_ids])
     cursor.execute(f"SELECT * FROM entries WHERE id IN ({placeholders})", created_ids)
     rows = cursor.fetchall()
     conn.close()
@@ -317,7 +340,7 @@ def get_stats():
     conn = get_db()
     cursor = conn.cursor()
     total = cursor.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
-    saved = cursor.execute("SELECT COUNT(*) FROM entries WHERE saved = %s", (True if DB_TYPE == "postgres" else 1,)).fetchone()[0]
+    saved = cursor.execute("SELECT COUNT(*) FROM entries WHERE saved = " + get_placeholder(), (True if DB_TYPE == "postgres" else 1,)).fetchone()[0]
     
     # Use DATE() for cross-database compatibility
     if DB_TYPE == "postgres":
@@ -348,13 +371,13 @@ def export_data():
     params = []
     
     if vehicle_filter:
-        query += " AND vehicle ILIKE %s"
+        query += " AND vehicle ILIKE " + get_placeholder()
         params.append(f"%{vehicle_filter}%")
     if date_from:
-        query += " AND created_at >= %s"
+        query += " AND created_at >= " + get_placeholder()
         params.append(date_from)
     if date_to:
-        query += " AND created_at <= %s"
+        query += " AND created_at <= " + get_placeholder()
         params.append(date_to)
     
     query += " ORDER BY created_at DESC"

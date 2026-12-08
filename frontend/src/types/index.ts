@@ -1,20 +1,22 @@
+
 export type UserRole = 'admin' | 'operator';
 
 export interface WeighbridgeEntry {
   id?: string;
   sno: number;
-  tyreType: string;        // NEW: Tyre Type field
+  tyreType: string;
   vehicle: string;
   tare: string;
   gross: string;
   vehiclePhoto: string;
   grossPhoto: string;
+  tarePhoto: string;
   net: number;
   money: number;
   saved: boolean;
   createdAt?: string;
   updatedAt?: string;
-  role?: UserRole;         // NEW: Track who created/edited
+  role?: UserRole;
 }
 
 export interface DashboardStats {
@@ -37,7 +39,6 @@ export interface ApiResponse<T> {
   error?: string;
 }
 
-// Export data structure for copy/export
 export interface ExportRow {
   sno: number;
   tyreType: string;
@@ -48,6 +49,7 @@ export interface ExportRow {
   amount: number;
   vehiclePhoto: string;
   grossPhoto: string;
+  tarePhoto: string;
   status: string;
   createdAt: string;
 }
