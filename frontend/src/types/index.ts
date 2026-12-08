@@ -1,55 +1,114 @@
-
 export type UserRole = 'admin' | 'operator';
 
-export interface WeighbridgeEntry {
-  id?: string;
-  sno: number;
-  tyreType: string;
-  vehicle: string;
-  tare: string;
-  gross: string;
-  vehiclePhoto: string;
-  grossPhoto: string;
-  tarePhoto: string;
+export type ExportOptions = 'excel' | 'pdf' | 'word';
+
+export interface Entry {
+  id: number;
+  invoiceNo: string;
+  date: string;
+  time: string;
+  vehicleNo: string;
+  partyName: string;
+  material: string;
+  gross: number;
+  tare: number;
   net: number;
-  money: number;
-  saved: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  role?: UserRole;
+  entryExit: 'Entry' | 'Exit';
+  remark: string;
+  operator: string;
+  photos: {
+    vehicle: string;
+    gross: string;
+    tare: string;
+  };
+}
+
+export interface Settings {
+  title: string;
+  subtitle: string;
+  address: string;
+  gst: string;
+  operators: string[];
+  activeOperator: string;
+  materials: string[];
+  parties: string[];
+  vehicles: string[];
+  pin: string;
+  seeded: boolean;
+  [key: string]: string | string[] | boolean;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  role: UserRole;
+  pin?: string;
+}
+
+export type ViewName = 'dashboard' | 'working' | 'reports' | 'search' | 'settings' | 'backup';
+
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'warning' | 'info';
+}
+
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  buttons: Array<{
+    label: string;
+    className?: string;
+    style?: string;
+    onClick: () => void;
+  }>;
+}
+
+export interface WeighbridgeEntry {
+  id: number;
+  invoiceNo: string;
+  date: string;
+  time: string;
+  vehicleNo: string;
+  partyName: string;
+  material: string;
+  gross: number;
+  tare: number;
+  net: number;
+  entryExit: 'Entry' | 'Exit';
+  remark: string;
+  operator: string;
+  photos: {
+    vehicle: string;
+    gross: string;
+    tare: string;
+  };
 }
 
 export interface DashboardStats {
   totalEntries: number;
   todayEntries: number;
-  totalWeight: number;
-  totalAmount: number;
+  totalNetWeight: number;
+  todayNetWeight: number;
+  uniqueVehicles: number;
+  uniqueMaterials: number;
 }
 
-export interface ExportOptions {
-  format: 'excel' | 'pdf' | 'word';
-  dateFrom?: string;
-  dateTo?: string;
-  vehicleFilter?: string;
-}
-
-export interface ApiResponse<T> {
-  data: T;
-  message?: string;
-  error?: string;
-}
-
-export interface ExportRow {
-  sno: number;
-  tyreType: string;
-  vehicle: string;
-  tare: string;
-  gross: string;
+export interface SlipData {
+  invoiceNo: string;
+  date: string;
+  time: string;
+  vehicleNo: string;
+  partyName: string;
+  material: string;
+  gross: number;
+  tare: number;
   net: number;
-  amount: number;
-  vehiclePhoto: string;
-  grossPhoto: string;
-  tarePhoto: string;
-  status: string;
-  createdAt: string;
+  operator: string;
+  photos: {
+    vehicle: string;
+    gross: string;
+    tare: string;
+  };
+  settings: Settings;
 }

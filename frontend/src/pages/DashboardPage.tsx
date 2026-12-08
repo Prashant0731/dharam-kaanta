@@ -1,811 +1,558 @@
-import { FC, useState, useEffect, useCallback, useMemo } from 'react';
+import { FC, useState, useEffect, useMemo } from 'react';
 import { 
-  Download, Search, Filter, Truck, Weight, IndianRupee, FileSpreadsheet, FileText, FileType, Printer, 
-  ChevronLeft, ChevronRight, Sun, Moon, Monitor, X, ZoomIn, Edit2, Copy, ClipboardCheck, 
-  Shield, User, Calendar, FilePlus, Cloud, RefreshCw, AlertCircle 
+  FileText, 
+  Truck, 
+  Weight, 
+  DollarSign,
+  Search, 
+  RefreshCw,
+  Plus,
+  ChevronLeft, 
+  ChevronRight,
+  Edit2,
+  Printer,
+  Trash2
 } from 'lucide-react';
-import { clsx } from 'clsx';
+import { Entry, Settings } from '../types';
+import { getEntries, getSettings } from '../services/storage';
+import { downloadSlipPNG } from '../services/canvasPrint';
 import { Button } from '../components/Button';
-import { Card } from '../components/Card';
-import { WeighbridgeEntry, UserRole } from '../types';
-import { exportAll } from '../services/export';
-import { localStorageApi } from '../services/api';
+import { KpiCard } from '../components/KpiCard';
+import { Modal } from '../components/Modal';
 
 export const DashboardPage: FC = () => {
-  const [entries, setEntries] = useState<WeighbridgeEntry[]>(() => localStorageApi.getEntries());
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [filterFrom, setFilterFrom] = useState('');
+  const [filterTo, setFilterTo] = useState('');
+  const [filterMaterial, setFilterMaterial] = useState('');
+  const [filterParty, setFilterParty] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage] = useState(25);
-  const [showExportMenu, setShowExportMenu] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(() => {
-    const saved = localStorage.getItem('theme') as 'light' | 'dark' | 'system' | null;
-    return saved || 'system';
-  });
-  const [userRole, setUserRole] = useState<UserRole>(() => {
-    const saved = localStorage.getItem('userRole') as UserRole | null;
-    return saved || 'operator';
-  });
-  const [photoModal, setPhotoModal] = useState<{ src: string; label: string } | null>(null);
-  const [editModal, setEditModal] = useState<WeighbridgeEntry | null>(null);
-  const [copyToast, setCopyToast] = useState<string | null>(null);
-  const [sheetsSyncLoading, setSheetsSyncLoading] = useState(false);
-  const [sheetsSyncToast, setSheetsSyncToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [rowsPerPage] = useState(5); // Changed from 25 to 5 to match reference HTML
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+  const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
 
-  // Apply theme
+  // Load data
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'system') {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.classList.toggle('dark', prefersDark);
-    } else {
-      root.classList.toggle('dark', theme === 'dark');
-    }
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  // Sync with localStorage
-  useEffect(() => {
-    const saved = localStorageApi.getEntries();
-    setEntries(saved);
+    const loadData = () => {
+      setEntries(getEntries());
+      setSettings(getSettings());
+    };
+    loadData();
+    // Listen for storage changes
+    window.addEventListener('storage', loadData);
+    return () => window.removeEventListener('storage', loadData);
   }, []);
 
   // Filter entries
   const filteredEntries = useMemo(() => {
     return entries
       .filter(entry => {
-        if (searchTerm && !entry.vehicle.toLowerCase().includes(searchTerm.toLowerCase())) {
-          return false;
-        }
-        if (dateFrom && entry.createdAt && new Date(entry.createdAt) < new Date(dateFrom)) {
-          return false;
-        }
-        if (dateTo && entry.createdAt && new Date(entry.createdAt) > new Date(dateTo)) {
-          return false;
+        if (filterFrom && entry.date < filterFrom) return false;
+        if (filterTo && entry.date > filterTo) return false;
+        if (filterMaterial && !(entry.material || '').toLowerCase().includes(filterMaterial.toLowerCase())) return false;
+        if (filterParty && !(entry.partyName || '').toLowerCase().includes(filterParty.toLowerCase())) return false;
+        if (searchTerm) {
+          const term = searchTerm.toLowerCase();
+          const match = 
+            (entry.vehicleNo || '').toLowerCase().includes(term) ||
+            (entry.partyName || '').toLowerCase().includes(term) ||
+            (entry.material || '').toLowerCase().includes(term) ||
+            (entry.invoiceNo || '').toLowerCase().includes(term) ||
+            (entry.remark || '').toLowerCase().includes(term);
+          if (!match) return false;
         }
         return true;
       })
-      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-  }, [entries, searchTerm, dateFrom, dateTo]);
+      .sort((a, b) => {
+        const dateA = new Date(a.date + 'T' + a.time).getTime();
+        const dateB = new Date(b.date + 'T' + b.time).getTime();
+        return dateB - dateA;
+      });
+  }, [entries, filterFrom, filterTo, filterMaterial, filterParty, searchTerm]);
 
-  const totalPages = Math.ceil(filteredEntries.length / rowsPerPage);
+  // Pagination
+  const totalPages = Math.ceil(filteredEntries.length / rowsPerPage) || 1;
   const paginatedEntries = filteredEntries.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage
   );
 
-  const stats = {
-    totalEntries: entries.length,
-    savedEntries: entries.filter(e => e.saved).length,
-    totalWeight: entries.reduce((sum, e) => sum + (e.net > 0 ? e.net : 0), 0),
-    totalAmount: entries.reduce((sum, e) => sum + (e.money > 0 ? e.money : 0), 0),
-    todayEntries: entries.filter(e => 
-      e.createdAt && new Date(e.createdAt).toDateString() === new Date().toDateString()
-    ).length,
+  // KPI values
+  const totalEntries = filteredEntries.length;
+  const uniqueVehicles = new Set(filteredEntries.map(e => e.vehicleNo).filter(Boolean)).size;
+  const totalNetWeight = filteredEntries.reduce((sum, e) => sum + (e.net || 0), 0);
+  const totalAmount = filteredEntries.reduce((sum, e) => sum + (e.net || 0) * 10, 0); // Example rate
+
+  // Grand totals for footer
+  const sumGross = filteredEntries.reduce((sum, e) => sum + (e.gross || 0), 0);
+  const sumTare = filteredEntries.reduce((sum, e) => sum + (e.tare || 0), 0);
+  const sumNet = filteredEntries.reduce((sum, e) => sum + (e.net || 0), 0);
+
+  const handleFilter = () => {
+    setCurrentPage(1);
   };
 
-  const handlePrint = () => {
-    window.print();
+  const handleResetFilters = () => {
+    setFilterFrom('');
+    setFilterTo('');
+    setFilterMaterial('');
+    setFilterParty('');
+    setSearchTerm('');
+    setCurrentPage(1);
   };
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleString('en-IN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  const handleAddTestData = () => {
+    // This would add test data - for now just show toast
+    alert('Add test data functionality');
   };
 
-  const cycleTheme = () => {
-    setTheme(prev => {
-      if (prev === 'light') return 'dark';
-      if (prev === 'dark') return 'system';
-      return 'light';
-    });
+  const formatNumber = (num: number) => {
+    if (num >= 10000000) return (num / 10000000).toFixed(2) + ' Cr';
+    if (num >= 100000) return (num / 100000).toFixed(2) + ' L';
+    if (num >= 1000) return (num / 1000).toFixed(2) + ' K';
+    return num.toLocaleString();
   };
 
-  const getThemeIcon = () => {
-    if (theme === 'light') return <Sun className="w-4 h-4" />;
-    if (theme === 'dark') return <Moon className="w-4 h-4" />;
-    return <Monitor className="w-4 h-4" />;
-  };
-
-  const getThemeLabel = () => {
-    if (theme === 'light') return 'Light';
-    if (theme === 'dark') return 'Dark';
-    return 'System';
-  };
-
-  const cycleRole = () => {
-    setUserRole(prev => {
-      if (prev === 'operator') {
-        localStorage.setItem('userRole', 'admin');
-        return 'admin';
-      }
-      localStorage.setItem('userRole', 'operator');
-      return 'operator';
-    });
-  };
-
-  const getRoleIcon = () => userRole === 'admin' ? <Shield className="w-4 h-4" /> : <User className="w-4 h-4" />;
-  const getRoleLabel = () => userRole === 'admin' ? 'Admin' : 'Operator';
-
-  // Copy single record to clipboard (tab-separated for Excel)
-  const copyToClipboard = useCallback((entry: WeighbridgeEntry) => {
-    const tabSeparated = [
-      formatDate(entry.createdAt),
-      entry.tyreType || '',
-      entry.vehicle || '',
-      entry.tare || '',
-      entry.gross || '',
-      entry.net > 0 ? entry.net.toString() : '',
-      entry.money > 0 ? entry.money.toFixed(2) : '',
-      entry.vehiclePhoto ? 'Yes' : 'No',
-      entry.grossPhoto ? 'Yes' : 'No',
-      entry.saved ? 'Saved' : 'Draft'
-    ].join('\t');
-    
-    navigator.clipboard.writeText(tabSeparated).then(() => {
-      setCopyToast('Record copied to clipboard! Paste in Excel.');
-      setTimeout(() => setCopyToast(null), 3000);
-    }).catch(() => {
-      setCopyToast('Failed to copy');
-      setTimeout(() => setCopyToast(null), 3000);
-    });
-  }, []);
-
-  // Copy all filtered records
-  const copyAllRecords = useCallback(() => {
-    if (filteredEntries.length === 0) return;
-    
-    const header = ['Date', 'Tyre Type', 'Vehicle No.', 'Tare (kg)', 'Gross (kg)', 'Net (kg)', 'Amount', 'Veh Photo', 'Gross Photo', 'Status'].join('\t');
-    const rows = filteredEntries.map(entry => [
-      formatDate(entry.createdAt),
-      entry.tyreType || '',
-      entry.vehicle || '',
-      entry.tare || '',
-      entry.gross || '',
-      entry.net > 0 ? entry.net.toString() : '',
-      entry.money > 0 ? entry.money.toFixed(2) : '',
-      entry.vehiclePhoto ? 'Yes' : 'No',
-      entry.grossPhoto ? 'Yes' : 'No',
-      entry.saved ? 'Saved' : 'Draft'
-    ].join('\t'));
-    
-    const text = [header, ...rows].join('\n');
-    navigator.clipboard.writeText(text).then(() => {
-      setCopyToast(`${filteredEntries.length} records copied! Paste in Excel.`);
-      setTimeout(() => setCopyToast(null), 3000);
-    });
-  }, [filteredEntries]);
-
-  // Edit entry
-  const handleEdit = (entry: WeighbridgeEntry) => {
-    setEditModal({ ...entry });
-  };
-
-  const saveEdit = useCallback((updatedEntry: WeighbridgeEntry) => {
-    setEntries(prev => {
-      const newEntries = prev.map(e => e.id === updatedEntry.id ? { ...updatedEntry, updatedAt: new Date().toISOString() } : e);
-      localStorageApi.saveEntries(newEntries);
-      return newEntries;
-    });
-    setEditModal(null);
-  }, []);
-
-  // Delete entry
-  const handleDelete = useCallback((id: string) => {
-    if (!confirm('Delete this record?')) return;
-    setEntries(prev => {
-      const newEntries = prev.filter(e => e.id !== id);
-      localStorageApi.saveEntries(newEntries);
-      return newEntries;
-    });
-  }, []);
-
-  // Grand totals for filtered entries
-  const grandTotals = useMemo(() => ({
-    totalTare: filteredEntries.reduce((sum, e) => sum + (Number(e.tare) || 0), 0),
-    totalGross: filteredEntries.reduce((sum, e) => sum + (Number(e.gross) || 0), 0),
-    totalNet: filteredEntries.reduce((sum, e) => sum + (e.net > 0 ? e.net : 0), 0),
-    totalAmount: filteredEntries.reduce((sum, e) => sum + (e.money > 0 ? e.money : 0), 0),
-  }), [filteredEntries]);
-
-  // Export with grand totals
-  const exportWithTotals = useCallback((format: 'excel' | 'pdf' | 'word') => {
-    if (filteredEntries.length === 0) return;
-    
-    // Add grand total row
-    const entriesWithTotal = [...filteredEntries, {
-      id: 'grand-total',
-      sno: 0,
-      tyreType: 'GRAND TOTAL',
-      vehicle: '',
-      tare: grandTotals.totalTare.toFixed(1),
-      gross: grandTotals.totalGross.toFixed(1),
-      net: grandTotals.totalNet,
-      money: grandTotals.totalAmount,
-      vehiclePhoto: '',
-      grossPhoto: '',
-      saved: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    } as WeighbridgeEntry];
-    
-    exportAll(entriesWithTotal, format);
-    setShowExportMenu(false);
-  }, [filteredEntries, grandTotals]);
-
-  const handleBulkExport = useCallback(() => {
-    if (filteredEntries.length === 0) return;
-    exportWithTotals('excel');
-  }, [exportWithTotals]);
-
-  // Google Sheets Sync
-  const syncToGoogleSheets = useCallback(async () => {
-    if (filteredEntries.length === 0) {
-      setSheetsSyncToast({ message: 'No entries to sync', type: 'error' });
-      setTimeout(() => setSheetsSyncToast(null), 3000);
-      return;
+  const openSlip = (entry: Entry) => {
+    if (settings) {
+      setShowSlipModal(entry);
+      // Generate and download PNG
+      downloadSlipPNG({
+        ...entry,
+        settings
+      });
     }
-    
-    setSheetsSyncLoading(true);
-    setSheetsSyncToast(null);
-    
-    try {
-      const response = await fetch('/api/v1/sheets/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        setSheetsSyncToast({ 
-          message: `Successfully synced ${result.synced} entries to Google Sheets!`, 
-          type: 'success' 
-        });
-      } else {
-        setSheetsSyncToast({ 
-          message: result.error || 'Failed to sync to Google Sheets', 
-          type: 'error' 
-        });
-      }
-    } catch (error) {
-      setSheetsSyncToast({ 
-        message: 'Network error. Please try again.', 
-        type: 'error' 
-      });
-    } finally {
-      setSheetsSyncLoading(false);
-      setTimeout(() => setSheetsSyncToast(null), 5000);
-    }
-  }, [filteredEntries]);
+  };
 
-  const testSheetsConnection = useCallback(async () => {
-    setSheetsSyncLoading(true);
-    setSheetsSyncToast(null);
+  const handleEdit = (entry: Entry) => {
+    // Navigate to working page with entry data
+    console.log('Edit entry:', entry);
+  };
+
+  const handleDelete = (id: number) => {
+    setShowDeleteConfirm(id);
+  };
+
+  const confirmDelete = (id: number) => {
+    const entries = getEntries();
+    const filtered = entries.filter(e => e.id !== id);
+    localStorage.setItem('dharam_kaanta_entries', JSON.stringify(filtered));
+    setEntries(filtered);
+    setShowDeleteConfirm(null);
+  };
+
+  const buildPhotosCell = (photos: Entry['photos']) => {
+    const thumbs: string[] = [];
+    if (photos?.vehicle) thumbs.push(photos.vehicle);
+    if (photos?.gross) thumbs.push(photos.gross);
+    if (photos?.tare) thumbs.push(photos.tare);
     
-    try {
-      const response = await fetch('/api/v1/sheets/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      
-      const result = await response.json();
-      
-      if (result.success) {
-        setSheetsSyncToast({ 
-          message: 'Google Sheets connection successful!', 
-          type: 'success' 
-        });
-      } else {
-        setSheetsSyncToast({ 
-          message: result.error || 'Connection test failed', 
-          type: 'error' 
-        });
-      }
-    } catch (error) {
-      setSheetsSyncToast({ 
-        message: 'Network error. Please check your connection.', 
-        type: 'error' 
-      });
-    } finally {
-      setSheetsSyncLoading(false);
-      setTimeout(() => setSheetsSyncToast(null), 5000);
+    if (thumbs.length === 0) {
+      return (
+        <div className="photos-cell">
+          <span className="thumb-placeholder">�</span>
+        </div>
+      );
     }
-  }, []);
+
+    // Build all photos array for lightbox
+    const allPhotos = [
+      { label: 'Vehicle Photo', src: photos.vehicle },
+      { label: 'Gross Weight Photo', src: photos.gross },
+      { label: 'Tare Weight Photo', src: photos.tare },
+    ].filter(p => p.src);
+
+    return (
+      <div className="photos-cell">
+        {thumbs.map((src, i) => (
+          <img
+            key={i}
+            src={src}
+            alt="Photo"
+            className="thumb-img"
+            onClick={(e) => {
+              e.stopPropagation();
+              const photoIndex = allPhotos.findIndex(p => p.src === src);
+              (window as any).openLightbox?.(allPhotos, photoIndex);
+            }}
+          />
+        ))}
+      </div>
+    );
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* Header */}
-      <header className="bg-gray-900 text-white px-4 py-3 shadow-sm sticky top-0 z-50">
-        <div className="max-w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">📊 Dashboard</h1>
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-gray-400 hidden sm:inline">Weighbridge Entries Overview</p>
-            <span className="text-sm text-gray-400 hidden sm:inline">{getThemeLabel()}</span>
-            <Button variant="ghost" size="sm" onClick={cycleTheme} aria-label="Toggle theme">
-              {getThemeIcon()}
-            </Button>
-            <span className="text-sm text-gray-400 hidden sm:inline">{getRoleLabel()}</span>
-            <Button variant="ghost" size="sm" onClick={cycleRole} aria-label="Toggle role">
-              {getRoleIcon()}
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Stats Cards */}
-      <div className="px-4 py-4">
-        <div className="max-w-full mx-auto grid grid-cols-2 md:grid-cols-6 gap-4">
-          <Card className="text-center">
-            <Truck className="w-8 h-8 mx-auto text-blue-600 dark:text-blue-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Entries</p>
-            <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">{stats.totalEntries}</p>
-          </Card>
-          <Card className="text-center">
-            <Weight className="w-8 h-8 mx-auto text-green-600 dark:text-green-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Saved Today</p>
-            <p className="text-3xl font-bold text-green-600 dark:text-green-400">{stats.todayEntries}</p>
-          </Card>
-          <Card className="text-center">
-            <Weight className="w-8 h-8 mx-auto text-purple-600 dark:text-purple-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Net Weight</p>
-            <p className="text-3xl font-bold text-purple-600 dark:text-purple-400">{stats.totalWeight.toFixed(1)} kg</p>
-          </Card>
-          <Card className="text-center">
-            <IndianRupee className="w-8 h-8 mx-auto text-red-600 dark:text-red-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Amount</p>
-            <p className="text-3xl font-bold text-red-600 dark:text-red-400">{stats.totalAmount.toFixed(2)}</p>
-          </Card>
-          <Card className="text-center">
-            <FileText className="w-8 h-8 mx-auto text-orange-600 dark:text-orange-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Saved Entries</p>
-            <p className="text-3xl font-bold text-orange-600 dark:text-orange-400">{stats.savedEntries}</p>
-          </Card>
-          <Card className="text-center">
-            <Calendar className="w-8 h-8 mx-auto text-cyan-600 dark:text-cyan-400 mb-2" />
-            <p className="text-sm text-gray-500 dark:text-gray-400">Filtered</p>
-            <p className="text-3xl font-bold text-cyan-600 dark:text-cyan-400">{filteredEntries.length}</p>
-          </Card>
-        </div>
+    <div className="view-section active" id="view-dashboard">
+      {/* KPI Grid */}
+      <div className="kpi-grid">
+        <KpiCard 
+          label="Total Entries" 
+          value={totalEntries} 
+          variant="blue" 
+          icon={<FileText className="w-10 h-10 text-white" />} 
+        />
+        <KpiCard 
+          label="Unique Vehicles" 
+          value={uniqueVehicles} 
+          variant="green" 
+          icon={<Truck className="w-10 h-10 text-white" />} 
+        />
+        <KpiCard 
+          label="Total Net Weight" 
+          value={formatNumber(totalNetWeight) + ' kg'} 
+          variant="purple" 
+          icon={<Weight className="w-10 h-10 text-white" />} 
+        />
+        <KpiCard 
+          label="Est. Amount" 
+          value={'?' + formatNumber(totalAmount)} 
+          variant="orange" 
+          icon={<DollarSign className="w-10 h-10 text-white" />} 
+        />
       </div>
 
-      {/* Filters & Actions */}
-      <div className="px-4 pb-4">
-        <div className="max-w-full mx-auto">
-          <div className="flex flex-col sm:flex-row gap-3 mb-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search by vehicle number..."
-                value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500"
-              />
-            </div>
-            
-            <Button variant="secondary" onClick={() => setShowFilters(!showFilters)} className="sm:hidden">
-              <Filter className="w-4 h-4 mr-1" /> Filters
-            </Button>
-
-            <div className="flex items-center gap-2 ml-auto">
-              <div className="relative">
-                <Button onClick={() => setShowExportMenu(!showExportMenu)} variant="secondary">
-                  <Download className="w-4 h-4 mr-1" /> Export
-                </Button>
-{showExportMenu && (
-                <div className="absolute right-0 mt-1 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 py-1 z-20">
-                  <button onClick={handleBulkExport} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
-                    <FilePlus className="w-4 h-4 text-green-600" /> Export All (with Totals)
-                  </button>
-                  <button onClick={() => exportWithTotals('excel')} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
-                    <FileSpreadsheet className="w-4 h-4 text-green-600" /> Excel (.xlsx)
-                  </button>
-                  <button onClick={() => exportWithTotals('pdf')} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-red-600" /> PDF (.pdf)
-                  </button>
-                  <button onClick={() => exportWithTotals('word')} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
-                    <FileType className="w-4 h-4 text-blue-600" /> Word (.docx)
-                  </button>
-                  <hr className="my-1 border-gray-200 dark:border-gray-700" />
-                  <button onClick={testSheetsConnection} disabled={sheetsSyncLoading} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2">
-                    <Cloud className="w-4 h-4 text-purple-600" /> Test Google Sheets Connection
-                  </button>
-                  <button onClick={syncToGoogleSheets} disabled={sheetsSyncLoading || filteredEntries.length === 0} className="w-full px-4 py-2 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 opacity-100">
-                    {sheetsSyncLoading ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin text-blue-600" /> Syncing...
-                      </>
-                    ) : (
-                      <>
-                        <Cloud className="w-4 h-4 text-blue-600" /> Sync to Google Sheets
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-              </div>
-              <Button onClick={copyAllRecords} variant="secondary">
-                <Copy className="w-4 h-4 mr-1" /> Copy All
-              </Button>
-              <Button onClick={handlePrint} variant="ghost">
-                <Printer className="w-4 h-4 mr-1" /> Print
-              </Button>
-            </div>
-          </div>
-
-          {/* Advanced Filters */}
-          {showFilters && (
-            <div className="flex flex-col sm:flex-row gap-3 mb-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 animate-slide-down">
-              <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">From Date</label>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(e) => { setDateFrom(e.target.value); setCurrentPage(1); }}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                />
-              </div>
-              <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">To Date</label>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => { setDateTo(e.target.value); setCurrentPage(1); }}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-                />
-              </div>
-              <div className="flex items-end">
-                <Button variant="secondary" onClick={() => { setDateFrom(''); setDateTo(''); setSearchTerm(''); }}>
-                  <X className="w-4 h-4 mr-1" /> Clear Filters
-                </Button>
-              </div>
-            </div>
-          )}
+      {/* Filter Bar */}
+      <div className="filter-bar">
+        <div className="filter-group">
+          <label htmlFor="dashFrom">From</label>
+          <input
+            id="dashFrom"
+            type="date"
+            className="filter-input"
+            value={filterFrom}
+            onChange={(e) => setFilterFrom(e.target.value)}
+          />
         </div>
+        <div className="filter-group">
+          <label htmlFor="dashTo">To</label>
+          <input
+            id="dashTo"
+            type="date"
+            className="filter-input"
+            value={filterTo}
+            onChange={(e) => setFilterTo(e.target.value)}
+          />
+        </div>
+        <div className="filter-group">
+          <label htmlFor="dashMat">Material</label>
+          <input
+            id="dashMat"
+            type="text"
+            className="filter-input"
+            placeholder="Material..."
+            value={filterMaterial}
+            onChange={(e) => setFilterMaterial(e.target.value)}
+          />
+        </div>
+        <div className="filter-group">
+          <label htmlFor="dashParty">Party</label>
+          <input
+            id="dashParty"
+            type="text"
+            className="filter-input"
+            placeholder="Party..."
+            value={filterParty}
+            onChange={(e) => setFilterParty(e.target.value)}
+          />
+        </div>
+        <Button className="btn-primary" onClick={handleFilter}>
+          <Search className="w-4 h-4" />
+          Search
+        </Button>
+        <Button variant="subtle" onClick={handleResetFilters}>
+          <RefreshCw className="w-4 h-4" />
+          Reset
+        </Button>
+        <Button variant="subtle" onClick={handleAddTestData}>
+          <Plus className="w-4 h-4" />
+          Add Test Data
+        </Button>
       </div>
 
-      {/* Grand Totals Bar */}
-      <div className="px-4 pb-2">
-        <div className="max-w-full mx-auto bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg p-3">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
-            <div>
-              <p className="text-xs opacity-80">Total Tare</p>
-              <p className="font-bold">{grandTotals.totalTare.toFixed(1)} kg</p>
-            </div>
-            <div>
-              <p className="text-xs opacity-80">Total Gross</p>
-              <p className="font-bold">{grandTotals.totalGross.toFixed(1)} kg</p>
-            </div>
-            <div>
-              <p className="text-xs opacity-80">Total Net</p>
-              <p className="font-bold">{grandTotals.totalNet.toFixed(1)} kg</p>
-            </div>
-            <div>
-              <p className="text-xs opacity-80">Total Amount</p>
-              <p className="font-bold">{grandTotals.totalAmount.toFixed(2)}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="px-4 pb-8 overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-          <thead className="bg-gray-900 text-white sticky top-0 z-10">
-            <tr>
-              <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider w-10">#</th>
-              <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Date</th>
-              <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Tyre Type</th>
-              <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider">Vehicle No.</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider">Tare (kg)</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider">Gross (kg)</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider text-green-300">Net (kg)</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider text-red-300">Amount</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider">Photos</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider">Status</th>
-              <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider w-24">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-            {paginatedEntries.length === 0 ? (
+      {/* Data Table */}
+      <div className="table-card">
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
               <tr>
-                <td colSpan={11} className="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
-                  No entries found
-                </td>
+                <th style={{ width: '50px' }}>S.No.</th>
+                <th style={{ width: '130px' }}>Date / Time</th>
+                <th style={{ width: '130px' }}>Vehicle No.</th>
+                <th style={{ width: '180px' }}>Party Name</th>
+                <th style={{ width: '120px' }}>Material</th>
+                <th style={{ width: '100px' }}>Gross (Kg)</th>
+                <th style={{ width: '100px' }}>Tare (Kg)</th>
+                <th style={{ width: '110px' }}>Net (Kg)</th>
+                <th style={{ width: '100px' }}>Invoice</th>
+                <th style={{ width: '150px' }}>Remark</th>
+                <th style={{ width: '140px' }}>Photos</th>
+                <th style={{ width: '100px' }}>Actions</th>
               </tr>
-            ) : (
-              paginatedEntries.map((entry, index) => (
-                <tr key={entry.id} className={clsx('hover:bg-gray-50 dark:hover:bg-gray-800', entry.saved && 'bg-green-50 dark:bg-green-900/10')}>
-                  <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                    {(currentPage - 1) * rowsPerPage + index + 1}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                    {formatDate(entry.createdAt)}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                    {entry.tyreType || '-'}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {entry.vehicle || '-'}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-gray-900 dark:text-gray-100">
-                    {entry.tare || '-'}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-gray-900 dark:text-gray-100">
-                    {entry.gross || '-'}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-bold text-green-700 dark:text-green-400">
-                    {entry.net === 0 ? '-' : entry.net}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm font-bold text-red-700 dark:text-red-400">
-                    {entry.money === 0 ? '-' : entry.money.toFixed(2)}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center text-sm text-gray-500 dark:text-gray-400">
-                    <div className="flex items-center justify-center gap-2">
-                      {entry.vehiclePhoto && (
-                        <button
-                          onClick={() => setPhotoModal({ src: entry.vehiclePhoto!, label: 'Vehicle Photo' })}
-                          className="p-1 bg-white dark:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
-                          aria-label="View vehicle photo"
-                        >
-                          <img 
-                            src={entry.vehiclePhoto} 
-                            alt="Vehicle" 
-                            className="w-10 h-10 object-cover rounded"
-                          />
-                          <ZoomIn className="w-4 h-4 text-gray-400" />
-                        </button>
-                      )}
-                      {entry.grossPhoto && (
-                        <button
-                          onClick={() => setPhotoModal({ src: entry.grossPhoto!, label: 'Gross Photo' })}
-                          className="p-1 bg-white dark:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
-                          aria-label="View gross photo"
-                        >
-                          <img 
-                            src={entry.grossPhoto} 
-                            alt="Gross" 
-                            className="w-10 h-10 object-cover rounded"
-                          />
-                          <ZoomIn className="w-4 h-4 text-gray-400" />
-                        </button>
-                      )}
-                      {!entry.vehiclePhoto && !entry.grossPhoto && (
-                        <span className="text-gray-400 text-xs">—</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center">
-                    <span className={clsx(
-                      'px-3 py-1 rounded-full text-xs font-medium',
-                      entry.saved 
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' 
-                        : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                    )}>
-                      {entry.saved ? 'Saved' : 'Draft'}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap text-center w-24">
-                    <div className="flex items-center justify-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleEdit(entry)}
-                        className="p-1"
-                        aria-label="Edit"
-                      >
-                        <Edit2 className="w-4 h-4 text-blue-600" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(entry)}
-                        className="p-1"
-                        aria-label="Copy to clipboard"
-                      >
-                        <Copy className="w-4 h-4 text-green-600" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(entry.id!)}
-                        className="p-1"
-                        aria-label="Delete"
-                      >
-                        <X className="w-4 h-4 text-red-600" />
-                      </Button>
-                    </div>
+            </thead>
+            <tbody>
+              {paginatedEntries.length === 0 ? (
+                <tr>
+                  <td colSpan={12} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                    No records found.
                   </td>
                 </tr>
-              ))
+              ) : (
+                paginatedEntries.map((entry, index) => (
+                  <tr key={entry.id}>
+                    <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
+                    <td className="cell-left">
+                      {entry.date} / {entry.time}
+                    </td>
+                    <td className="cell-left vehicle-no"><strong>{entry.vehicleNo}</strong></td>
+                    <td className="cell-left">{entry.partyName || '-'}</td>
+                    <td className="cell-left">{entry.material || '-'}</td>
+                    <td>{entry.gross?.toLocaleString() || '-'}</td>
+                    <td>{entry.tare?.toLocaleString() || '-'}</td>
+                    <td><strong>{entry.net?.toLocaleString() || '-'}</strong></td>
+                    <td className="cell-left">{entry.invoiceNo}</td>
+                    <td className="cell-left">{entry.remark || '-'}</td>
+                    <td>{buildPhotosCell(entry.photos || {})}</td>
+                    <td>
+                      <div className="action-btns">
+                        <button 
+                          type="button" 
+                          className="sq-btn sq-edit" 
+                          title="Edit" 
+                          onClick={() => handleEdit(entry)}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button 
+                          type="button" 
+                          className="sq-btn sq-print" 
+                          title="Print Report Slip" 
+                          onClick={() => openSlip(entry)}
+                        >
+                          <Printer className="w-4 h-4" />
+                        </button>
+                        <button 
+                          type="button" 
+                          className="sq-btn sq-del" 
+                          title="Delete" 
+                          onClick={() => handleDelete(entry.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {filteredEntries.length > 0 && (
+              <tfoot>
+                <tr>
+                  <td colSpan={5} className="cell-left">TOTAL ({filteredEntries.length} Entries)</td>
+                  <td>{sumGross.toLocaleString()}</td>
+                  <td>{sumTare.toLocaleString()}</td>
+                  <td><strong>{sumNet.toLocaleString()} Kg ({(sumNet / 1000).toFixed(3)} Ton)</strong></td>
+                  <td colSpan={3}></td>
+                </tr>
+              </tfoot>
             )}
-          </tbody>
-        </table>
+          </table>
+        </div>
+
+        {/* Pagination */}
+        <div className="pagination-bar">
+          <div className="pagination-left">
+            <span>Showing {filteredEntries.length} entries</span>
+            <select 
+              className="per-page-select"
+              value={rowsPerPage}
+              onChange={() => {
+                // rowsPerPage is fixed for now
+              }}
+            >
+              <option value={5}>5</option>
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
+          <div className="pagination-right">
+            <Button 
+              variant="subtle" 
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+              let pageNum = i + 1;
+              if (totalPages > 5) {
+                if (currentPage > 3 && currentPage < totalPages - 2) {
+                  pageNum = currentPage - 2 + i;
+                } else if (currentPage >= totalPages - 2) {
+                  pageNum = totalPages - 4 + i;
+                }
+              }
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? 'primary' : 'subtle'}
+                  size="sm"
+                  className={currentPage === pageNum ? 'page-btn active' : 'page-btn'}
+                  onClick={() => setCurrentPage(pageNum)}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+            <Button 
+              variant="subtle" 
+              size="sm"
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="px-4 py-4 flex items-center justify-center gap-2">
+      {/* Delete Confirm Modal */}
+      <Modal
+        isOpen={showDeleteConfirm !== null}
+        onClose={() => setShowDeleteConfirm(null)}
+        title="Delete Entry"
+        size="sm"
+      >
+        <p className="text-slate-600">Are you sure you want to delete this entry? This action cannot be undone.</p>
+        <div className="flex justify-end gap-3 mt-6">
+          <Button variant="subtle" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
           <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
+            variant="danger" 
+            onClick={() => showDeleteConfirm && confirmDelete(showDeleteConfirm)}
           >
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          
-          <span className="px-4 text-sm text-gray-600 dark:text-gray-400">
-            Page {currentPage} of {totalPages} ({filteredEntries.length} entries)
-          </span>
-          
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-          >
-            <ChevronRight className="w-4 h-4" />
+            Delete
           </Button>
         </div>
-      )}
-      
-      {/* Copy Toast */}
-      {copyToast && (
-        <div className="fixed bottom-4 right-4 z-50 bg-green-600 text-white px-4 py-2 rounded-lg shadow-lg animate-slide-in">
-          <ClipboardCheck className="w-5 h-5 inline mr-2" />
-          {copyToast}
-        </div>
-      )}
+      </Modal>
 
-      {/* Sheets Sync Toast */}
-      {sheetsSyncToast && (
-        <div className="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-lg shadow-lg animate-slide-in flex items-center gap-2"
-             style={{ backgroundColor: sheetsSyncToast.type === 'success' ? '#16a34a' : '#dc2626' }}>
-          {sheetsSyncToast.type === 'success' ? (
-            <ClipboardCheck className="w-5 h-5" />
-          ) : (
-            <AlertCircle className="w-5 h-5" />
-          )}
-          {sheetsSyncToast.message}
-        </div>
-      )}
+      {/* Slip Modal - for viewing/printing */}
+      <Modal
+        isOpen={showSlipModal !== null}
+        onClose={() => setShowSlipModal(null)}
+        title="Report Slip"
+        size="xl"
+      >
+        {showSlipModal && settings && (
+          <div id="printSlipArea">
+            <div className="slip-head">
+              <h2>{settings.title.toUpperCase()}</h2>
+              <p>{settings.subtitle}</p>
+              <p>{settings.address}</p>
+              <p>GSTIN: {settings.gst}</p>
+              <span className="slip-subtitle">VEHICLE WEIGHT REPORT</span>
+            </div>
+            
+            <table className="slip-table">
+              <tbody>
+                <tr>
+                  <td className="slip-label">Invoice No.</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.invoiceNo}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Date / Time</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.date} / {showSlipModal.time}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Vehicle No.</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value"><strong>{showSlipModal.vehicleNo}</strong></td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Party Name</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.partyName || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Material</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.material || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Gross Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.gross?.toLocaleString() || '-'} Kg</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Tare Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.tare?.toLocaleString() || '-'} Kg</td>
+                </tr>
+                <tr className="slip-net-row">
+                  <td className="slip-label">Net Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value"><strong>{showSlipModal.net?.toLocaleString() || '-'} Kg</strong></td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Entry/Exit</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.entryExit}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Operator</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.operator}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Remark</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.remark || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
 
-      {/* Photo Modal */}
-      {photoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={() => setPhotoModal(null)}>
-          <div className="relative max-w-4xl max-h-[90vh] w-full mx-4">
-            <button 
-              onClick={() => setPhotoModal(null)}
-              className="absolute top-4 right-4 z-10 p-2 bg-white/90 dark:bg-gray-800/90 rounded-full shadow-lg hover:bg-white dark:hover:bg-gray-700 transition-colors"
-              aria-label="Close"
-            >
-              <X className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-            </button>
-            <div className="bg-white dark:bg-gray-900 rounded-lg overflow-hidden shadow-2xl">
-              <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">{photoModal.label}</h3>
-              </div>
-              <div className="p-4">
-                <img 
-                  src={photoModal.src} 
-                  alt={photoModal.label}
-                  className="max-w-full max-h-[70vh] w-auto h-auto object-contain mx-auto"
-                />
-              </div>
+            <div className="slip-photos-title">VEHICLE &amp; WEIGHT PHOTOS</div>
+            <div className="slip-photos-grid">
+              {[
+                { label: 'VEHICLE PHOTO', src: showSlipModal.photos?.vehicle },
+                { label: 'GROSS WEIGHT PHOTO', src: showSlipModal.photos?.gross },
+                { label: 'TARE WEIGHT PHOTO', src: showSlipModal.photos?.tare },
+              ].map((photo, i) => (
+                <div key={i} className="slip-photo-frame">
+                  <div className="slip-photo-title">{photo.label}</div>
+                  <div className="slip-photo-box">
+                    {photo.src ? (
+                      <img src={photo.src} alt={photo.label} />
+                    ) : (
+                      <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>No Photo Attached</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="slip-signatures">
+              <div>Driver Signature</div>
+              <div>Operator: {showSlipModal.operator}</div>
+            </div>
+            
+            <div className="text-center mt-6">
+              <Button variant="print" onClick={() => window.print()}>
+                <Printer className="w-4 h-4" />
+                Print
+              </Button>
+              <Button variant="subtle" className="ml-2" onClick={() => setShowSlipModal(null)}>
+                Close
+              </Button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Edit Modal */}
-      {editModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={() => setEditModal(null)}>
-          <div className="bg-white dark:bg-gray-900 rounded-lg shadow-2xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900 dark:text-gray-100">Edit Record</h3>
-              <button onClick={() => setEditModal(null)} className="p-1 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-4 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
-                <input type="text" value={formatDate(editModal.createdAt)} readOnly className="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tyre Type</label>
-                <select
-                  value={editModal.tyreType}
-                  onChange={(e) => setEditModal({...editModal, tyreType: e.target.value})}
-                  disabled={userRole !== 'admin'}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 disabled:opacity-50"
-                >
-                  <option value="Radial">Radial</option>
-                  <option value="Bias">Bias</option>
-                  <option value="Tube">Tube</option>
-                  <option value="Tubeless">Tubeless</option>
-                  <option value="Other">Other</option>
-                </select>
-                {userRole !== 'admin' && <p className="text-xs text-gray-500 mt-1">Only Admin can edit Tyre Type</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Vehicle No.</label>
-                <input
-                  type="text"
-                  value={editModal.vehicle}
-                  onChange={(e) => setEditModal({...editModal, vehicle: e.target.value})}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tare (kg)</label>
-                  <input
-                    type="number"
-                    value={editModal.tare}
-                    onChange={(e) => {
-                      const tare = e.target.value;
-                      const gross = editModal.gross;
-                      const net = (Number(gross) || 0) - (Number(tare) || 0);
-                      const amount = net > 0 ? Number((net / 5).toFixed(2)) : 0;
-                      setEditModal({...editModal, tare, net, money: amount});
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-                    min="0"
-                    step="1"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gross (kg)</label>
-                  <input
-                    type="number"
-                    value={editModal.gross}
-                    onChange={(e) => {
-                      const gross = e.target.value;
-                      const tare = editModal.tare;
-                      const net = (Number(gross) || 0) - (Number(tare) || 0);
-                      const amount = net > 0 ? Number((net / 5).toFixed(2)) : 0;
-                      setEditModal({...editModal, gross, net, money: amount});
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
-                    min="0"
-                    step="1"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Net (kg)</label>
-                  <input type="text" value={editModal.net > 0 ? editModal.net.toString() : '-'} readOnly className="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 text-green-700 dark:text-green-400 font-bold" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Amount</label>
-                  <input type="text" value={editModal.money > 0 ? editModal.money.toFixed(2) : '-'} readOnly className="w-full px-3 py-2 bg-gray-100 dark:bg-gray-800 rounded border border-gray-300 dark:border-gray-600 text-red-700 dark:text-red-400 font-bold" />
-                </div>
-              </div>
-              <div className="flex gap-2 pt-2">
-                <Button variant="secondary" onClick={() => setEditModal(null)} className="flex-1">
-                  Cancel
-                </Button>
-                <Button onClick={() => saveEdit(editModal)} className="flex-1">
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
+        )}
+      </Modal>
     </div>
   );
 };

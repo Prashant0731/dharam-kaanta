@@ -1,0 +1,372 @@
+import { FC, useState, useEffect, useMemo } from 'react';
+import { 
+  Search, 
+  Edit2,
+  Printer,
+  Trash2,
+  X
+} from 'lucide-react';
+import { Entry, Settings } from '../types';
+import { getSettings, getEntries } from '../services/storage';
+import { downloadSlipPNG } from '../services/canvasPrint';
+import { Button } from '../components/Button';
+import { Modal } from '../components/Modal';
+
+export const SearchPage: FC = () => {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
+
+  // Load data
+  useEffect(() => {
+    const loadData = () => {
+      setEntries(getEntries());
+      setSettings(getSettings());
+    };
+    loadData();
+    window.addEventListener('storage', loadData);
+    return () => window.removeEventListener('storage', loadData);
+  }, []);
+
+  // Search entries
+  const matchedEntries = useMemo(() => {
+    if (!searchTerm.trim()) return [];
+    const term = searchTerm.toLowerCase().trim();
+    return entries.filter(entry =>
+      (entry.vehicleNo || '').toLowerCase().includes(term) ||
+      (entry.partyName || '').toLowerCase().includes(term) ||
+      (entry.material || '').toLowerCase().includes(term) ||
+      (entry.invoiceNo || '').toLowerCase().includes(term) ||
+      (entry.remark || '').toLowerCase().includes(term)
+    ).sort((a, b) => {
+      const dateA = new Date(a.date + 'T' + a.time).getTime();
+      const dateB = new Date(b.date + 'T' + b.time).getTime();
+      return dateB - dateA;
+    });
+  }, [entries, searchTerm]);
+
+  // Build photos cell with lightbox support
+  const buildPhotosCell = (photos: Entry['photos']) => {
+    const thumbs: string[] = [];
+    if (photos?.vehicle) thumbs.push(photos.vehicle);
+    if (photos?.gross) thumbs.push(photos.gross);
+    if (photos?.tare) thumbs.push(photos.tare);
+    
+    if (thumbs.length === 0) {
+      return (
+        <div className="photos-cell">
+          <span className="thumb-placeholder">\u2014</span>
+        </div>
+      );
+    }
+
+    // Build all photos array for lightbox
+    const allPhotos = [
+      { label: 'Vehicle Photo', src: photos.vehicle },
+      { label: 'Gross Weight Photo', src: photos.gross },
+      { label: 'Tare Weight Photo', src: photos.tare },
+    ].filter(p => p.src);
+
+    return (
+      <div className="photos-cell">
+        {thumbs.map((src, i) => (
+          <img
+            key={i}
+            src={src}
+            alt={'Photo ' + (i + 1)}
+            className="thumb-img"
+            onClick={(e) => {
+              e.stopPropagation();
+              const photoIndex = allPhotos.findIndex(p => p.src === src);
+              (window as any).openLightbox?.(allPhotos, photoIndex);
+            }}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  const handleEdit = (entry: Entry) => {
+    console.log('Edit entry:', entry);
+    // In a real app, this would navigate to working page with entry data
+  };
+
+  const handleDelete = (id: number) => {
+    setShowDeleteConfirm(id);
+  };
+
+  const confirmDelete = (id: number) => {
+    const entries = getEntries();
+    const filtered = entries.filter(e => e.id !== id);
+    localStorage.setItem('dharam_kaanta_entries', JSON.stringify(filtered));
+    setEntries(filtered);
+    setShowDeleteConfirm(null);
+  };
+
+  const openSlip = (entry: Entry) => {
+    if (settings) {
+      setShowSlipModal(entry);
+      downloadSlipPNG({ ...entry, settings });
+    }
+  };
+
+  return (
+    <div className="view-section active" id="view-search">
+      <div className="panel-card">
+        <div className="panel-header">
+          <div className="panel-title">
+            <span>??</span>
+            <span>Global Search</span>
+          </div>
+        </div>
+
+        <div className="panel-body">
+          {/* Search Input */}
+          <div className="mb-6">
+            <div className="relative max-w-2xl">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                className="w-full pl-12 pr-4 py-3 border-2 border-border-soft rounded-lg text-lg font-medium bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                placeholder="Search by Vehicle No., Party Name, Material, Invoice No., Remark..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                autoFocus
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  onClick={() => setSearchTerm('')}
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+            <p className="text-sm text-slate-500 mt-2">
+              {matchedEntries.length} record{matchedEntries.length !== 1 ? 's' : ''} found
+            </p>
+          </div>
+
+          {/* Results Table */}
+          <div className="table-card">
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '50px' }}>S.No.</th>
+                    <th style={{ width: '150px' }}>Date / Time</th>
+                    <th style={{ width: '130px' }}>Vehicle No.</th>
+                    <th style={{ width: '180px' }}>Party Name</th>
+                    <th style={{ width: '120px' }}>Material</th>
+                    <th style={{ width: '110px' }}>Net (Kg)</th>
+                    <th style={{ width: '100px' }}>Invoice</th>
+                    <th style={{ width: '140px' }}>Photos</th>
+                    <th style={{ width: '100px' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matchedEntries.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                        {searchTerm ? 'No matching records.' : 'Enter a search term to find records.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    matchedEntries.map((entry, index) => (
+                      <tr key={entry.id}>
+                        <td>{index + 1}</td>
+                        <td>
+                          {entry.date}
+                          <span className="sub-date">{entry.time}</span>
+                        </td>
+                        <td><strong>{entry.vehicleNo}</strong></td>
+                        <td className="cell-left">{entry.partyName || '-'}</td>
+                        <td><span className="badge">{entry.material || '-'}</span></td>
+                        <td><strong>{entry.net?.toLocaleString() || '-'}</strong></td>
+                        <td>
+                          <button 
+                            type="button" 
+                            className="invoice-link"
+                            onClick={() => openSlip(entry)}
+                          >
+                            {entry.invoiceNo || '-'}
+                          </button>
+                        </td>
+                        <td>{buildPhotosCell(entry.photos || {})}</td>
+                        <td>
+                          <div className="action-btns">
+                            <button 
+                              type="button" 
+                              className="sq-btn sq-edit" 
+                              title="Edit" 
+                              onClick={() => handleEdit(entry)}
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button 
+                              type="button" 
+                              className="sq-btn sq-print" 
+                              title="Print Report Slip" 
+                              onClick={() => openSlip(entry)}
+                            >
+                              <Printer className="w-4 h-4" />
+                            </button>
+                            <button 
+                              type="button" 
+                              className="sq-btn sq-del" 
+                              title="Delete" 
+                              onClick={() => handleDelete(entry.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirm Modal */}
+      <Modal
+        isOpen={showDeleteConfirm !== null}
+        onClose={() => setShowDeleteConfirm(null)}
+        title="Delete Entry"
+        size="sm"
+      >
+        <p className="text-slate-600">Are you sure you want to delete this entry? This action cannot be undone.</p>
+        <div className="flex justify-end gap-3 mt-6">
+          <Button variant="subtle" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
+          <Button 
+            variant="danger" 
+            onClick={() => showDeleteConfirm && confirmDelete(showDeleteConfirm)}
+          >
+            Delete
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Slip Modal */}
+      <Modal
+        isOpen={showSlipModal !== null}
+        onClose={() => setShowSlipModal(null)}
+        title="Report Slip"
+        size="xl"
+      >
+        {showSlipModal && settings && (
+          <div id="printSlipArea">
+            <div className="slip-head">
+              <h2>{settings.title.toUpperCase()}</h2>
+              <p>{settings.subtitle}</p>
+              <p>{settings.address}</p>
+              <p>GSTIN: {settings.gst}</p>
+              <span className="slip-subtitle">VEHICLE WEIGHT REPORT</span>
+            </div>
+            
+            <table className="slip-table">
+              <tbody>
+                <tr>
+                  <td className="slip-label">Invoice No.</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.invoiceNo}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Date / Time</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.date} / {showSlipModal.time}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Vehicle No.</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value"><strong>{showSlipModal.vehicleNo}</strong></td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Party Name</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.partyName || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Material</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.material || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Gross Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.gross?.toLocaleString() || '-'} Kg</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Tare Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.tare?.toLocaleString() || '-'} Kg</td>
+                </tr>
+                <tr className="slip-net-row">
+                  <td className="slip-label">Net Weight</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value"><strong>{showSlipModal.net?.toLocaleString() || '-'} Kg</strong></td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Entry/Exit</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.entryExit}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Operator</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.operator}</td>
+                </tr>
+                <tr>
+                  <td className="slip-label">Remark</td>
+                  <td className="slip-colon">:</td>
+                  <td className="slip-value">{showSlipModal.remark || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="slip-photos-title">VEHICLE &amp; WEIGHT PHOTOS</div>
+            <div className="slip-photos-grid">
+              {[
+                { label: 'VEHICLE PHOTO', src: showSlipModal.photos?.vehicle },
+                { label: 'GROSS WEIGHT PHOTO', src: showSlipModal.photos?.gross },
+                { label: 'TARE WEIGHT PHOTO', src: showSlipModal.photos?.tare },
+              ].map((photo, i) => (
+                <div key={i} className="slip-photo-frame">
+                  <div className="slip-photo-title">{photo.label}</div>
+                  <div className="slip-photo-box">
+                    {photo.src ? (
+                      <img src={photo.src} alt={photo.label} />
+                    ) : (
+                      <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>No Photo Attached</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="slip-signatures">
+              <div>Driver Signature</div>
+              <div>Operator: {showSlipModal.operator}</div>
+            </div>
+            
+            <div className="text-center mt-6">
+              <Button variant="print" onClick={() => window.print()}>
+                <Printer className="w-4 h-4" />
+                Print
+              </Button>
+              <Button variant="subtle" className="ml-2" onClick={() => setShowSlipModal(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};

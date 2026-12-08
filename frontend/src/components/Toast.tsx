@@ -23,17 +23,17 @@ export const Toast: FC<ToastProps> = ({ message, type = 'info', onClose, duratio
   if (!visible) return null;
 
   const typeStyles = {
-    success: 'bg-green-600',
+    success: 'bg-green-700',
     error: 'bg-red-600',
     info: 'bg-blue-600',
     warning: 'bg-yellow-600',
   };
 
   const icons = {
-    success: '✓',
-    error: '✕',
-    info: 'ℹ',
-    warning: '⚠',
+    success: '\u2713',
+    error: '\u2717',
+    info: '\u2139',
+    warning: '\u26a0',
   };
 
   return (
@@ -57,12 +57,11 @@ export const Toast: FC<ToastProps> = ({ message, type = 'info', onClose, duratio
 // Add animation CSS
 if (typeof document !== 'undefined') {
   const style = document.createElement('style');
-  style.textContent = `
-    @keyframes slide-in {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
-    }
-    .animate-slide-in { animation: slide-in 0.3s ease-out; }
-  `;
+  style.textContent = 
+    '@keyframes slide-in {' +
+    '  from { transform: translateX(100%); opacity: 0; }' +
+    '  to { transform: translateX(0); opacity: 1; }' +
+    '}' +
+    '.animate-slide-in { animation: slide-in 0.3s ease-out; }';
   document.head.appendChild(style);
 }
