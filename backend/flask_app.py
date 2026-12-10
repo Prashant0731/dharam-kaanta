@@ -727,7 +727,14 @@ def export_pdf(entries, filename):
         pdf.cell(col_widths[7], 6, "Yes" if entry.get("vehiclePhoto") else "No", 1, 0, 'C', True)
         pdf.cell(col_widths[8], 6, "Yes" if entry.get("grossPhoto") else "No", 1, 0, 'C', True)
         pdf.cell(col_widths[9], 6, "Saved" if entry["saved"] else "Draft", 1, 0, 'C', True)
-        pdf.cell(col_widths[10], 6, entry.get("createdAt") or "-", 1, 0, 'C', True)
+        created_at = entry.get("createdAt")
+        if hasattr(created_at, "strftime"):
+            created_at_str = created_at.strftime("%Y-%m-%d %H:%M:%S")
+        elif created_at:
+            created_at_str = str(created_at)
+        else:
+            created_at_str = "-"
+        pdf.cell(col_widths[10], 6, created_at_str, 1, 0, 'C', True)
         pdf.ln()
         fill = not fill
     
