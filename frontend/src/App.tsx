@@ -249,5 +249,3 @@ export const App: FC = () => {
 };
 
 export default App;
-/ /   T r i g g e r   r e b u i l d  
- 
