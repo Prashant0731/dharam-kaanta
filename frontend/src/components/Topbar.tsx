@@ -1,3 +1,4 @@
+﻿
 import { FC, useState, useEffect, useRef } from 'react';
 import { Scale, User, LogOut, ChevronDown, Settings, Users } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -52,83 +53,90 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
   };
 
   return (
-    <header className="topbar">
-      <div className="topbar-left">
-        <div className="brand-badge">
-          <Scale className="w-7 h-7 text-white" />
+    <header className='topbar'>
+      <div className='topbar-left'>
+        <div className='brand-badge'>
+          <Scale className='w-7 h-7 text-white' />
         </div>
-        <div className="brand-text">
+        <div className='brand-text'>
           <h1>Dharam Kaanta</h1>
           <p>Weighbridge Management System</p>
         </div>
       </div>
-      <div className="topbar-right">
-        <div className="header-clock" id="liveClock">
+      <div className='topbar-right'>
+        <div className='header-clock' id='liveClock'>
           {clock}
         </div>
         
-        <div className="operator-wrap" ref={dropdownRef}>
+        <div className='operator-wrap' ref={dropdownRef}>
           <button 
-            className="operator-btn"
+            className='operator-btn'
             onClick={() => setDropdownOpen(!dropdownOpen)}
             aria-expanded={dropdownOpen}
-            aria-haspopup="listbox"
+            aria-haspopup='listbox'
           >
-            <User className="w-4 h-4" />
+            <User className='w-4 h-4' />
             <span>{activeOperator}</span>
             <ChevronDown className={clsx('w-4 h-4 transition-transform', dropdownOpen && 'rotate-180')} />
           </button>
           
-          <div className={clsx('operator-dropdown', dropdownOpen && 'open')} role="listbox">
-            <div className="dropdown-head">Active Operator</div>
+          <div className={clsx('operator-dropdown', dropdownOpen && 'open')} role='listbox'>
+            <div className='dropdown-head'>Active Operator</div>
             {operators.map((op) => (
               <button
                 key={op}
-                className="dropdown-item"
-                role="option"
+                className='dropdown-item'
+                role='option'
                 aria-selected={op === activeOperator}
                 onClick={() => handleOperatorSelect(op)}
               >
                 <span>{op}</span>
-                {op === activeOperator && <span className="text-blue-600 font-bold">\u2713</span>}
+                {op === activeOperator && <span className='text-blue-600 font-bold'>\\u2713</span>}
               </button>
             ))}
-            <hr className="my-1 border-border-soft" />
-            <button
-              type="button"
-              className="dropdown-item"
-              onClick={() => { onOpenSettings?.(); setDropdownOpen(false); }}
-            >
-              <span className="flex items-center gap-2">
-                <Settings className="w-4 h-4" />
-                Settings
-              </span>
-            </button>
-            <button
-              type="button"
-              className="dropdown-item"
-              onClick={() => { onOpenUsers?.(); setDropdownOpen(false); }}
-            >
-              <span className="flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                Users
-              </span>
-            </button>
+            {onOpenSettings && (
+              <>
+                <hr className='my-1 border-border-soft' />
+                <button
+                  type='button'
+                  className='dropdown-item'
+                  onClick={() => { onOpenSettings(); setDropdownOpen(false); }}
+                >
+                  <span className='flex items-center gap-2'>
+                    <Settings className='w-4 h-4' />
+                    Settings
+                  </span>
+                </button>
+              </>
+            )}
+            {onOpenUsers && (
+              <>
+                <hr className='my-1 border-border-soft' />
+                <button
+                  type='button'
+                  className='dropdown-item'
+                  onClick={() => { onOpenUsers(); setDropdownOpen(false); }}
+                >
+                  <span className='flex items-center gap-2'>
+                    <Users className='w-4 h-4' />
+                    Users
+                  </span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
         <button 
-          className="topbar-logout-btn"
+          className='topbar-logout-btn'
           onClick={onLogout}
-          aria-label="Logout"
-          title="Logout"
+          aria-label='Logout'
+          title='Logout'
         >
-          <LogOut className="w-5 h-5" />
+          <LogOut className='w-5 h-5' />
         </button>
       </div>
     </header>
   );
 };
-
-
 

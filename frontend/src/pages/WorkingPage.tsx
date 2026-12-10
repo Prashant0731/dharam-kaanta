@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useMemo, useCallback } from "react";
+﻿import { FC, useState, useEffect, useMemo, useCallback } from "react";
 import {
   Save,
   RotateCcw,
@@ -6,7 +6,7 @@ import {
   Printer,
 } from "lucide-react";
 import { Entry, Settings, EntryExitType } from "../types";
-import { getSettings, getEntries, addEntry, updateEntry } from "../services/storage";
+import { settingsApi, entriesApi } from "../services/api";
 import { downloadSlipPNG } from "../services/canvasPrint";
 import { Button } from "../components/Button";
 import { PhotoCard } from "../components/PhotoCard";
@@ -46,11 +46,14 @@ export const WorkingPage: FC = () => {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Load settings and operators
+  // Load settings from API
   useEffect(() => {
-    const s = getSettings();
-    setSettingsState(s);
-    setFormData((prev) => ({ ...prev, operator: s.activeOperator }));
+    const loadSettings = async () => {
+      const s = await settingsApi.get();
+      setSettingsState(s);
+      setFormData((prev) => ({ ...prev, operator: s.activeOperator }));
+    };
+    loadSettings();
   }, []);
 
   // Calculate net weight
@@ -75,16 +78,9 @@ export const WorkingPage: FC = () => {
   );
 
   const generateInvoiceNo = useCallback(() => {
-    const entries = getEntries();
-    let maxNum = 0;
-    entries.forEach((e) => {
-      const m = String(e.invoiceNo || "").match(/(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > maxNum) maxNum = n;
-      }
-    });
-    return `INV-${String(maxNum + 1).padStart(5, "0")}`;
+    // Generate locally for speed, API will assign actual UUID
+    const timestamp = Date.now();
+    return `INV-${String(timestamp).slice(-5)}`;
   }, []);
 
   // Update invoice badge and placeholder when form changes
@@ -117,17 +113,11 @@ export const WorkingPage: FC = () => {
 
       let record: Entry;
       if (editingId) {
-        const existing = getEntries().find((e) => e.id === editingId);
-        if (!existing) {
-          alert("Entry not found!");
-          setIsSaving(false);
-          return;
-        }
-        record = {
-          ...existing,
-          id: editingId,
-          date: existing.date,
-          time: existing.time,
+        // For editing, we use the invoiceNo (which is the backend UUID) as the ID
+        const backendId = formData.invoiceNo;
+        const entryData: Omit<Entry, "id"> = {
+          date: formData.date,
+          time: formData.time,
           vehicleNo,
           partyName,
           gross,
@@ -140,10 +130,9 @@ export const WorkingPage: FC = () => {
           photos: { ...photos },
           operator: settings?.activeOperator || "Operator 1",
         };
-        updateEntry(editingId, record);
+        record = await entriesApi.update(backendId, entryData);
       } else {
-        record = {
-          id: Date.now(),
+        const entryData: Omit<Entry, "id"> = {
           date: todayISO(),
           time: currentTimeStr(),
           vehicleNo,
@@ -158,14 +147,14 @@ export const WorkingPage: FC = () => {
           photos: { ...photos },
           operator: settings?.activeOperator || "Operator 1",
         };
-        addEntry(record);
+        record = await entriesApi.create(entryData);
       }
 
       alert(editingId ? `Updated ${record.invoiceNo}!` : `Saved ${record.invoiceNo}!`);
       resetWorkingForm();
       updateInvoiceBadge();
     } catch (err) {
-      alert("Error saving entry.");
+      alert("Error saving entry: " + (err as Error).message);
     } finally {
       setIsSaving(false);
     }
@@ -291,7 +280,9 @@ export const WorkingPage: FC = () => {
     const handleLoadDemo = async () => {
       const { generateDemoEntries } = await import("../services/canvasImage");
       const demos = await generateDemoEntries();
-      demos.forEach((d) => addEntry(d));
+      for (const demo of demos) {
+        await entriesApi.create(demo);
+      }
       alert("5 Demo Entries with all 3 photos loaded!");
     };
     window.addEventListener("dharam-kaanta-load-demo", handleLoadDemo);

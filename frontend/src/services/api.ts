@@ -255,6 +255,16 @@ export const settingsApi = {
   },
 };
 
+// Auth API
+export const authApi = {
+  async login(name: string, pin: string): Promise<{ user: User; message: string }> {
+    return fetchApi("/login", {
+      method: "POST",
+      body: JSON.stringify({ name, pin }),
+    });
+  },
+};
+
 // Google Sheets Sync API
 export const sheetsApi = {
   async getStatus(): Promise<{
@@ -297,5 +307,6 @@ export async function checkHealth(): Promise<{
   }
   return response.json();
 }
+
 
 

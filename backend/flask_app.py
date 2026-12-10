@@ -167,6 +167,10 @@ def init_db():
                 INSERT INTO users (id, name, role, pin, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
             """, (str(uuid.uuid4()), config.DEFAULT_ADMIN_NAME, config.DEFAULT_ADMIN_ROLE, config.DEFAULT_ADMIN_PIN, now, now))
+            cursor.execute("""
+                INSERT INTO users (id, name, role, pin, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (str(uuid.uuid4()), config.DEFAULT_VIEWER_NAME, config.DEFAULT_VIEWER_ROLE, config.DEFAULT_VIEWER_PIN, now, now))
 
     conn.commit()
     conn.close()
@@ -927,3 +931,7 @@ if __name__ == "__main__":
 
 
 
+.Replace('DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')', 'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')
+    DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')
+    DEFAULT_VIEWER_PIN: str = os.getenv('DEFAULT_VIEWER_PIN', '1234')
+    DEFAULT_VIEWER_ROLE: str = os.getenv('DEFAULT_VIEWER_ROLE', 'viewer')')

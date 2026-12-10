@@ -1,4 +1,4 @@
-import { FC, useState, useEffect } from 'react';
+﻿import { FC, useState, useEffect } from "react";
 import { 
   Download, 
   Upload, 
@@ -7,53 +7,125 @@ import {
   Trash2, 
   RotateCcw,
   AlertTriangle
-} from 'lucide-react';
-import { Settings } from '../types';
-import { getSettings, getEntries, clearAllEntries } from '../services/storage';
-import { downloadBackup, restoreBackup, exportEntriesCSV } from '../services/backup';
-import { Button } from '../components/Button';
-import { Modal } from '../components/Modal';
+} from "lucide-react";
+import { Settings } from "../types";
+import { entriesApi, settingsApi, usersApi } from "../services/api";
+import { Button } from "../components/Button";
+import { Modal } from "../components/Modal";
 
 export const BackupPage: FC = () => {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [entriesCount, setEntriesCount] = useState(0);
-  const [restoreMode, setRestoreMode] = useState<'merge' | 'replace'>('merge');
+  const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showClearConfirm2, setShowClearConfirm2] = useState(false);
 
-  // Load data
-  const loadData = () => {
-    setSettings(getSettings());
-    setEntriesCount(getEntries().length);
+  // Load data from API
+  const loadData = async () => {
+    try {
+      const [settingsData, entriesData] = await Promise.all([
+        settingsApi.get(),
+        entriesApi.getAll({ limit: 10000 }),
+      ]);
+      setSettings(settingsData);
+      setEntriesCount(entriesData.length);
+    } catch (err) {
+      console.error("Failed to load data:", err);
+      alert("Failed to load data: " + (err as Error).message);
+    }
   };
 
-  // Initialize
   useEffect(() => {
     loadData();
-    window.addEventListener('storage', loadData);
-    return () => window.removeEventListener('storage', loadData);
+
+    // Listen for storage changes (for settings updates from other tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "dharam_kaanta_settings" && e.newValue) {
+        try {
+          const newSettings = JSON.parse(e.newValue);
+          setSettings(newSettings);
+        } catch {
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
-  const handleDownloadBackup = () => {
-    downloadBackup();
+  const handleDownloadBackup = async () => {
+    try {
+      const [entries, users, settings] = await Promise.all([
+        entriesApi.getAll({ limit: 10000 }),
+        usersApi.getAll(),
+        settingsApi.get(),
+      ]);
+      const backup = { entries, users, settings, timestamp: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dharam-kaanta-backup-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Backup failed: " + (err as Error).message);
+    }
   };
 
   const handleRestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     
-    const result = await restoreBackup(file, restoreMode);
-    if (result.success) {
-      alert(result.message);
-      loadData();
-    } else {
-      alert(result.message);
+    // Read and parse the JSON file
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    
+    // Restore entries
+    if (backup.entries && backup.entries.length > 0) {
+      await entriesApi.bulkCreate(backup.entries.map((e: any) => ({
+        date: e.date,
+        time: e.time,
+        vehicleNo: e.vehicleNo,
+        partyName: e.partyName,
+        gross: e.gross,
+        tare: e.tare,
+        net: e.net,
+        material: e.material,
+        remark: e.remark,
+        invoiceNo: e.invoiceNo,
+        entryExit: e.entryExit,
+        photos: e.photos,
+        operator: e.operator,
+      })));
     }
-    e.target.value = '';
+    // Restore users
+    if (backup.users && backup.users.length > 0) {
+      for (const user of backup.users) {
+        await usersApi.create(user);
+      }
+    }
+    // Restore settings
+    if (backup.settings) {
+      await settingsApi.update(backup.settings);
+    }
+    
+    alert("Backup restored successfully!");
+    loadData();
+    e.target.value = "";
   };
 
-  const handleExportCSV = () => {
-    exportEntriesCSV();
+  const handleExportCSV = async () => {
+    try {
+      const blob = await entriesApi.export("excel", {});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `entries-export-${new Date().toISOString().split("T")[0]}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Export failed: " + (err as Error).message);
+    }
   };
 
   const handleClearAllData = () => {
@@ -65,10 +137,20 @@ export const BackupPage: FC = () => {
     setShowClearConfirm2(true);
   };
 
-  const confirmClearStep2 = () => {
-    clearAllEntries();
-    alert('All data cleared.');
-    loadData();
+  const confirmClearStep2 = async () => {
+    try {
+      // Delete all entries using API
+      const allEntries = await entriesApi.getAll({ limit: 10000 });
+      for (const entry of allEntries) {
+        if (entry.invoiceNo) {
+          await entriesApi.delete(entry.invoiceNo);
+        }
+      }
+      alert("All data cleared.");
+      loadData();
+    } catch (err) {
+      alert("Error clearing data: " + (err as Error).message);
+    }
     setShowClearConfirm2(false);
   };
 
@@ -77,7 +159,7 @@ export const BackupPage: FC = () => {
       <div className="panel-card">
         <div className="panel-header">
           <div className="panel-title">
-            <span>??</span>
+            <span>🗄️</span>
             <span>Backup & Restore</span>
           </div>
         </div>
@@ -148,8 +230,8 @@ export const BackupPage: FC = () => {
                     type="radio"
                     name="restoreMode"
                     value="merge"
-                    checked={restoreMode === 'merge'}
-                    onChange={() => setRestoreMode('merge')}
+                    checked={restoreMode === "merge"}
+                    onChange={() => setRestoreMode("merge")}
                     className="text-blue-600"
                   />
                   <div>
@@ -162,8 +244,8 @@ export const BackupPage: FC = () => {
                     type="radio"
                     name="restoreMode"
                     value="replace"
-                    checked={restoreMode === 'replace'}
-                    onChange={() => setRestoreMode('replace')}
+                    checked={restoreMode === "replace"}
+                    onChange={() => setRestoreMode("replace")}
                     className="text-blue-600"
                   />
                   <div>
@@ -195,7 +277,7 @@ export const BackupPage: FC = () => {
               <Button 
                 variant="danger" 
                 onClick={handleClearAllData}
-                style={{ background: 'var(--red-delete)' }}
+                style={{ background: "var(--red-delete)" }}
                 className="px-6 py-3"
               >
                 <Trash2 className="w-5 h-5 mr-2" />
@@ -205,13 +287,13 @@ export const BackupPage: FC = () => {
               <Button 
                 variant="danger" 
                 onClick={() => {
-                  if (confirm('This will delete ALL data including settings and users. Are you absolutely sure?')) {
+                  if (confirm("This will delete ALL data including settings and users. Are you absolutely sure?")) {
                     localStorage.clear();
-                    alert('All data cleared. Page will reload.');
+                    alert("All data cleared. Page will reload.");
                     window.location.reload();
                   }
                 }}
-                style={{ background: '#991b1b' }}
+                style={{ background: "#991b1b" }}
                 className="px-6 py-3"
               >
                 <RotateCcw className="w-5 h-5 mr-2" />
@@ -234,7 +316,7 @@ export const BackupPage: FC = () => {
           <Button variant="subtle" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
           <Button 
             variant="danger" 
-            style={{ background: 'var(--red-delete)' }}
+            style={{ background: "var(--red-delete)" }}
             onClick={confirmClearStep1}
           >
             Continue
@@ -254,7 +336,7 @@ export const BackupPage: FC = () => {
           <Button variant="subtle" onClick={() => setShowClearConfirm2(false)}>Cancel</Button>
           <Button 
             variant="danger" 
-            style={{ background: 'var(--red-delete)' }}
+            style={{ background: "var(--red-delete)" }}
             onClick={confirmClearStep2}
           >
             Yes, Delete Everything

@@ -6,7 +6,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Entry, Settings } from '../types';
-import { getEntries, getSettings } from '../services/storage';
+import { entriesApi, settingsApi } from '../services/api';
 import { downloadSlipPNG } from '../services/canvasPrint';
 import { Button } from '../components/Button';
 import { KpiCard } from '../components/KpiCard';
@@ -22,16 +22,40 @@ export const DashboardPage: FC = () => {
   const [rowsPerPage, setRowsPerPage] = useState(5); // Default 5 per page as per reference
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
   const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load data
+  // Load data from API
   useEffect(() => {
-    const loadData = () => {
-      setEntries(getEntries());
-      setSettings(getSettings());
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [entriesData, settingsData] = await Promise.all([
+          entriesApi.getAll({ limit: 1000 }),
+          settingsApi.get(),
+        ]);
+        setEntries(entriesData);
+        setSettings(settingsData);
+      } catch (err) {
+        console.error('Failed to load data:', err);
+        alert('Failed to load data: ' + (err as Error).message);
+      } finally {
+        setIsLoading(false);
+      }
     };
     loadData();
-    window.addEventListener('storage', loadData);
-    return () => window.removeEventListener('storage', loadData);
+
+    // Listen for storage changes (for settings updates from other tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'dharam_kaanta_settings' && e.newValue) {
+        try {
+          const newSettings = JSON.parse(e.newValue);
+          setSettings(newSettings);
+        } catch {
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Filter entries
@@ -125,13 +149,22 @@ export const DashboardPage: FC = () => {
     setShowDeleteConfirm(entryId);
   }, []);
 
-  const confirmDelete = useCallback((id: number) => {
-    const entries = getEntries();
-    const filtered = entries.filter((e) => e.id !== id);
-    localStorage.setItem('dharam_kaanta_entries', JSON.stringify(filtered));
-    setEntries(filtered);
-    setShowDeleteConfirm(null);
-  }, []);
+  const confirmDelete = useCallback(async (id: number) => {
+    try {
+      // Find the entry to get the backend UUID (stored in invoiceNo)
+      const entry = entries.find((e) => e.id === id);
+      if (entry && entry.invoiceNo) {
+        await entriesApi.delete(entry.invoiceNo);
+      }
+      // Refresh entries from API
+      const updatedEntries = await entriesApi.getAll({ limit: 1000 });
+      setEntries(updatedEntries);
+    } catch (err) {
+      alert('Error deleting entry: ' + (err as Error).message);
+    } finally {
+      setShowDeleteConfirm(null);
+    }
+  }, [entries]);
 
   // Build photos cell with thumbnails for lightbox
   const buildPhotosCell = useCallback(
@@ -342,7 +375,13 @@ export const DashboardPage: FC = () => {
               </tr>
             </thead>
             <tbody id='dashboardTableBody'>
-              {paginatedEntries.length === 0 ? (
+              {isLoading ? (
+                <tr>
+                  <td colSpan={12} style={{ padding: '28px', textAlign: 'center', color: '#64748b' }}>
+                    Loading entries...
+                  </td>
+                </tr>
+              ) : paginatedEntries.length === 0 ? (
                 <tr>
                   <td colSpan={12} style={{ padding: '28px', textAlign: 'center', color: '#64748b' }}>
                     No entries found.

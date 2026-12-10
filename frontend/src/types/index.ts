@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "operator";
+export type UserRole = "admin" | "operator" | "viewer";
 
 export type ExportOptions = "excel" | "pdf" | "word";
 
@@ -114,3 +114,4 @@ export interface SlipData {
   };
   settings: Settings;
 }
+

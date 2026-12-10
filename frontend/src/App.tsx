@@ -1,13 +1,14 @@
+﻿
 import { FC, useState, useEffect, useCallback } from 'react';
-import { ViewName, ToastMessage } from './types';
-import { getSettings, initializeStorage, isPinLocked, setPinLocked } from './services/storage';
+import { ViewName, ToastMessage, UserRole, User } from './types';
+import { getSettings, initializeStorage } from './services/storage';
 import { usersApi } from './services/api';
 import { unlockSystem } from './services/pinLock';
 import { Topbar } from './components/Topbar';
 import { Sidebar } from './components/Sidebar';
-import { PinModal } from './components/Modal';
 import { Toast } from './components/Toast';
 import { LightboxModal } from './components/LightboxModal';
+import { LoginPage } from './components/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { WorkingPage } from './pages/WorkingPage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -32,18 +33,32 @@ interface LightboxPhoto {
   src: string;
 }
 
+// Role-based navigation permissions
+const getAllowedViews = (role: UserRole): ViewName[] => {
+  switch (role) {
+    case 'admin':
+      return ['dashboard', 'working', 'reports', 'search', 'settings', 'users', 'backup'];
+    case 'operator':
+      return ['dashboard', 'working', 'reports', 'search'];
+    case 'viewer':
+      return ['dashboard', 'reports', 'search'];
+    default:
+      return ['dashboard'];
+  }
+};
+
 export const App: FC = () => {
   const [activeView, setActiveView] = useState<ViewName>('dashboard');
   const [settings, setSettings] = useState<ReturnType<typeof getSettings> | null>(null);
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [pinError, setPinError] = useState('');
+  const [loggedInUser, setLoggedInUser] = useState<User | null>(null);
+  const [showLoginPage, setShowLoginPage] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [lightboxPhotos, setLightboxPhotos] = useState<LightboxPhoto[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [showLightbox, setShowLightbox] = useState(false);
 
-  // Initialize storage and check PIN lock
+  // Initialize storage and sync users from backend
   useEffect(() => {
     const init = async () => {
       await initializeStorage();
@@ -62,11 +77,6 @@ export const App: FC = () => {
         }
       } catch (err) {
         console.warn('Failed to sync users from backend:', err);
-      }
-
-      // Check if PIN lock is enabled and system is locked
-      if (isPinLocked()) {
-        setShowPinModal(true);
       }
       
       setIsInitialized(true);
@@ -104,24 +114,55 @@ export const App: FC = () => {
     const handleNavigate = (e: CustomEvent) => {
       const view = e.detail as ViewName;
       if (view && viewComponents[view]) {
-        setActiveView(view);
-        localStorage.setItem('dharam_kaanta_active_view', view);
+        // Check if user has permission to access this view
+        if (loggedInUser) {
+          const allowedViews = getAllowedViews(loggedInUser.role);
+          if (allowedViews.includes(view)) {
+            setActiveView(view);
+            localStorage.setItem('dharam_kaanta_active_view', view);
+          }
+        }
       }
     };
     window.addEventListener('dharam-kaanta-navigate', handleNavigate as EventListener);
     return () => window.removeEventListener('dharam-kaanta-navigate', handleNavigate as EventListener);
-  }, []);
+  }, [loggedInUser]);
 
-  // Handle view change
+  // Handle view change with permission check
   const handleViewChange = useCallback((view: string) => {
-    setActiveView(view as ViewName);
-    localStorage.setItem('dharam_kaanta_active_view', view);
+    const targetView = view as ViewName;
+    if (loggedInUser) {
+      const allowedViews = getAllowedViews(loggedInUser.role);
+      if (allowedViews.includes(targetView)) {
+        setActiveView(targetView);
+        localStorage.setItem('dharam_kaanta_active_view', targetView);
+      } else {
+        showToast('Access denied. You do not have permission to access this page.', 'error');
+      }
+    }
+  }, [loggedInUser]);
+
+  // Handle logout - show login page again
+  const handleLogout = useCallback(() => {
+    setLoggedInUser(null);
+    setShowLoginPage(true);
+    setActiveView('dashboard');
+    showToast('Logged out successfully.', 'success');
   }, []);
 
-  // Handle logout - lock system
-  const handleLogout = useCallback(() => {
-    setPinLocked(true);
-    setShowPinModal(true);
+  // Handle successful login
+  const handleLogin = useCallback((user: User) => {
+    setLoggedInUser(user);
+    setShowLoginPage(false);
+    unlockSystem();
+    showToast('Welcome, ' + user.name + ' (' + user.role + ')', 'success');
+    
+    // Navigate to default view based on role
+    const allowedViews = getAllowedViews(user.role);
+    if (allowedViews.length > 0) {
+      setActiveView(allowedViews[0]);
+      localStorage.setItem('dharam_kaanta_active_view', allowedViews[0]);
+    }
   }, []);
 
   // Handle operator change
@@ -130,19 +171,6 @@ export const App: FC = () => {
     updated.activeOperator = name;
     localStorage.setItem('dharam_kaanta_settings', JSON.stringify(updated));
     setSettings({ ...updated });
-  }, []);
-
-  // Handle PIN unlock
-  const handleUnlock = useCallback((pin: string) => {
-    const s = getSettings();
-    if (pin === s.pin) {
-      unlockSystem();
-      setShowPinModal(false);
-      setPinError('');
-      showToast('System unlocked.', 'success');
-    } else {
-      setPinError('Incorrect PIN. Try again.');
-    }
   }, []);
 
   // Toast system
@@ -200,17 +228,20 @@ export const App: FC = () => {
     );
   }
 
+  // Show LoginPage if not logged in
+  if (showLoginPage || !loggedInUser) {
+    return (
+      <div className='app-container'>
+        <LoginPage onLogin={handleLogin} />
+      </div>
+    );
+  }
+
   const ActiveViewComponent = viewComponents[activeView];
+  const allowedViews = getAllowedViews(loggedInUser.role);
 
   return (
     <div className='app-container'>
-      {/* PIN Lock Modal - Shows on startup if locked */}
-      <PinModal
-        isOpen={showPinModal}
-        onUnlock={handleUnlock}
-        error={pinError}
-      />
-
       {/* Lightbox Modal */}
       <LightboxModal
         isOpen={showLightbox}
@@ -222,11 +253,11 @@ export const App: FC = () => {
       {/* Topbar - Outside app-shell per reference HTML */}
       <Topbar
         operators={settings?.operators || []}
-        activeOperator={settings?.activeOperator || 'Operator 1'}
+        activeOperator={settings?.activeOperator || loggedInUser.name}
         onOperatorChange={handleOperatorChange}
         onLogout={handleLogout}
-        onOpenSettings={handleOpenSettings}
-        onOpenUsers={handleOpenUsers}
+        onOpenSettings={allowedViews.includes('settings') ? handleOpenSettings : undefined}
+        onOpenUsers={allowedViews.includes('users') ? handleOpenUsers : undefined}
       />
 
       {/* Main App Shell - Only contains Sidebar and Main Content */}
@@ -235,6 +266,7 @@ export const App: FC = () => {
         <Sidebar
           activeView={activeView}
           onViewChange={handleViewChange}
+          allowedViews={allowedViews}
         />
 
         {/* Main Content */}
@@ -259,6 +291,4 @@ export const App: FC = () => {
 };
 
 export default App;
-
-
 

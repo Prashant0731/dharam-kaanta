@@ -9,9 +9,8 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { Entry, Settings } from '../types';
-import { getSettings, getEntries } from '../services/storage';
+import { entriesApi, settingsApi } from '../services/api';
 import { downloadSlipPNG } from '../services/canvasPrint';
-import { exportEntriesCSV } from '../services/backup';
 import { Button } from '../components/Button';
 
 export const ReportsPage: FC = () => {
@@ -25,16 +24,40 @@ export const ReportsPage: FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage] = useState(5); // 5 per page to match reference HTML
   const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Load data
+  // Load data from API
   useEffect(() => {
-    const loadData = () => {
-      setEntries(getEntries());
-      setSettings(getSettings());
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [entriesData, settingsData] = await Promise.all([
+          entriesApi.getAll({ limit: 10000 }),
+          settingsApi.get(),
+        ]);
+        setEntries(entriesData);
+        setSettings(settingsData);
+      } catch (err) {
+        console.error('Failed to load data:', err);
+        alert('Failed to load data: ' + (err as Error).message);
+      } finally {
+        setIsLoading(false);
+      }
     };
     loadData();
-    window.addEventListener('storage', loadData);
-    return () => window.removeEventListener('storage', loadData);
+
+    // Listen for storage changes (for settings updates from other tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'dharam_kaanta_settings' && e.newValue) {
+        try {
+          const newSettings = JSON.parse(e.newValue);
+          setSettings(newSettings);
+        } catch {
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Filter entries
@@ -126,12 +149,25 @@ export const ReportsPage: FC = () => {
     setCurrentPage(1);
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     if (filteredEntries.length === 0) {
       alert('No records to export!');
       return;
     }
-    exportEntriesCSV();
+    try {
+      const blob = await entriesApi.export('excel', {
+        date_from: filterFrom || undefined,
+        date_to: filterTo || undefined,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `entries-report-${new Date().toISOString().split('T')[0]}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert('Export failed: ' + (err as Error).message);
+    }
   };
 
   const handlePrintTable = () => {
@@ -293,13 +329,19 @@ export const ReportsPage: FC = () => {
                   </tr>
                 </thead>
                 <tbody id="repLogBody">
-                  {paginatedEntries.length === 0 ? (
-                    <tr>
-                      <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
-                        No records found.
-                      </td>
-                    </tr>
-                  ) : (
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                      Loading entries...
+                    </td>
+                  </tr>
+                ) : paginatedEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+                      No records found.
+                    </td>
+                  </tr>
+                ) : (
                     paginatedEntries.map((entry, index) => (
                       <tr key={entry.id}>
                         <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>

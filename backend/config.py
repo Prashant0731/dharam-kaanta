@@ -1,4 +1,4 @@
-import os
+﻿import os
 from typing import List
 
 class Config:
@@ -16,7 +16,7 @@ class Config:
     SUPABASE_SERVICE_KEY: str = os.getenv('SUPABASE_SERVICE_KEY', '')
     
     # CORS
-    ALLOWED_ORIGINS: List[str] = eval(os.getenv('ALLOWED_ORIGINS', '[\"http://localhost:5173\", \"https://prashant0731.github.io\"]'))
+    ALLOWED_ORIGINS: List[str] = eval(os.getenv('ALLOWED_ORIGINS', '["http://localhost:5173", "https://prashant0731.github.io"]'))
     
     # Default values for users (used when initializing database)
     DEFAULT_OPERATOR_NAME: str = os.getenv('DEFAULT_OPERATOR_NAME', 'Operator 1')
@@ -25,6 +25,9 @@ class Config:
     DEFAULT_ADMIN_PIN: str = os.getenv('DEFAULT_ADMIN_PIN', 'admin123')
     DEFAULT_OPERATOR_ROLE: str = os.getenv('DEFAULT_OPERATOR_ROLE', 'operator')
     DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')
+    DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')
+    DEFAULT_VIEWER_PIN: str = os.getenv('DEFAULT_VIEWER_PIN', '1234')
+    DEFAULT_VIEWER_ROLE: str = os.getenv('DEFAULT_VIEWER_ROLE', 'viewer')
     
     # Default tyre type
     DEFAULT_TYRE_TYPE: str = os.getenv('DEFAULT_TYRE_TYPE', 'Radial')
