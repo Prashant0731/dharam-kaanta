@@ -410,9 +410,20 @@ def update_entry(entry_id):
     ph = get_placeholder()
     update_fields = []
     params = []
-    for field in ["tyre_type", "vehicle", "tare", "gross", "vehiclePhoto", "grossPhoto", "tarePhoto", "saved"]:
+    # Map frontend camelCase field names to database snake_case column names
+    field_to_column = {
+        "tyre_type": "tyre_type",
+        "vehicle": "vehicle",
+        "tare": "tare",
+        "gross": "gross",
+        "vehiclePhoto": "vehicle_photo",
+        "grossPhoto": "gross_photo",
+        "tarePhoto": "tare_photo",
+        "saved": "saved",
+    }
+    for field, column in field_to_column.items():
         if field in data:
-            update_fields.append(field + " = " + ph)
+            update_fields.append(column + " = " + ph)
             val = data[field]
             if field == "saved":
                 val = val if DB_TYPE == "postgres" else (1 if val else 0)
