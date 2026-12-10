@@ -410,7 +410,7 @@ def update_entry(entry_id):
     ph = get_placeholder()
     update_fields = []
     params = []
-    for field in ["tyre_type", "vehicle", "tare", "gross", "vehicle_photo", "gross_photo", "tare_photo", "saved"]:
+    for field in ["tyre_type", "vehicle", "tare", "gross", "vehiclePhoto", "grossPhoto", "tarePhoto", "saved"]:
         if field in data:
             update_fields.append(field + " = " + ph)
             val = data[field]
