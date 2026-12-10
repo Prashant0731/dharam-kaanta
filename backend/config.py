@@ -22,7 +22,7 @@ class Config:
     DEFAULT_OPERATOR_NAME: str = os.getenv('DEFAULT_OPERATOR_NAME', 'Operator 1')
     DEFAULT_OPERATOR_PIN: str = os.getenv('DEFAULT_OPERATOR_PIN', '1234')
     DEFAULT_ADMIN_NAME: str = os.getenv('DEFAULT_ADMIN_NAME', 'Admin')
-    DEFAULT_ADMIN_PIN: str = os.getenv('DEFAULT_ADMIN_PIN', 'admin123')
+    DEFAULT_ADMIN_PIN: str = os.getenv('DEFAULT_ADMIN_PIN', '1234')
     DEFAULT_OPERATOR_ROLE: str = os.getenv('DEFAULT_OPERATOR_ROLE', 'operator')
     DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')
     DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')
