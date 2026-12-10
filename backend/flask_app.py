@@ -783,7 +783,13 @@ def export_word(entries, filename):
         row[7].text = "Yes" if entry.get("vehiclePhoto") else "No"
         row[8].text = "Yes" if entry.get("grossPhoto") else "No"
         row[9].text = "Saved" if entry["saved"] else "Draft"
-        row[10].text = entry.get("createdAt") or "-"
+        created_at_val = entry.get("createdAt")
+        if hasattr(created_at_val, "strftime"):
+            row[10].text = created_at_val.strftime("%Y-%m-%d %H:%M:%S")
+        elif created_at_val:
+            row[10].text = str(created_at_val)
+        else:
+            row[10].text = "-"
         for cell in row:
             for p in cell.paragraphs:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
