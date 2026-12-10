@@ -734,11 +734,13 @@ def export_excel(entries, filename):
 
 def export_pdf(entries, filename):
     from fpdf import FPDF
+    app_name = config.EXPORT_APP_NAME
+    subtitle = config.EXPORT_SUBTITLE
     
     class PDF(FPDF):
         def header(self):
             self.set_font('Helvetica', 'B', 16)
-            self.cell(0, 10, config.EXPORT_APP_NAME + ' - ' + config.EXPORT_SUBTITLE, 0, 1, 'C')
+            self.cell(0, 10, app_name + ' - ' + subtitle, 0, 1, 'C')
             self.set_font('Helvetica', '', 8)
             self.cell(0, 5, f'Generated: {datetime.now().strftime("%d-%m-%Y %H:%M")}', 0, 1, 'C')
             self.cell(0, 5, f'Total Entries: {len(entries)}', 0, 1, 'C')
@@ -795,6 +797,8 @@ def export_word(entries, filename):
     from docx.shared import Inches, Pt
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.enum.table import WD_TABLE_ALIGNMENT
+    app_name = config.EXPORT_APP_NAME
+    subtitle = config.EXPORT_SUBTITLE
     
     doc = Document()
     for section in doc.sections:
@@ -802,7 +806,7 @@ def export_word(entries, filename):
         section.page_width = Inches(11.69)
         section.page_height = Inches(8.27)
     
-    title = doc.add_heading(config.EXPORT_APP_NAME + ' - ' + config.EXPORT_SUBTITLE, 0)
+    title = doc.add_heading(app_name + ' - ' + subtitle, 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     
     sub = doc.add_paragraph()
