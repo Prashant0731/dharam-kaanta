@@ -242,6 +242,24 @@ def user_to_dict(row):
         "updatedAt": d.get("updated_at"),
     }
 
+
+
+def get_next_sno():
+    """Get the next serial number (sno) for entries"""
+    conn = get_db()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT COALESCE(MAX(sno), 0) as max_sno FROM entries")
+        result = cursor.fetchone()
+        if DB_TYPE == "postgres":
+            max_sno = result["max_sno"] if result else 0
+        else:
+            max_sno = result["max_sno"] if result else 0
+        return max_sno + 1
+    finally:
+        conn.close()
+
+
 # ... rest of the file remains the same
 @app.route("/")
 def root():
@@ -302,6 +320,9 @@ def create_entry():
     net, money = calc_net_money(data.get("tare"), data.get("gross"))
     entry_id = str(uuid.uuid4())
     now = datetime.now().isoformat()
+    
+    # Auto-generate sno if not provided
+    sno = data.get("sno") or get_next_sno()
     
     conn = get_db()
     cursor = conn.cursor()
@@ -378,6 +399,9 @@ def bulk_create():
     created_ids = []
     now = datetime.now().isoformat()
     
+    # Get starting sno for bulk create
+    next_sno = get_next_sno()
+    
     conn = get_db()
     cursor = conn.cursor()
     for entry in entries:
@@ -388,7 +412,10 @@ def bulk_create():
             "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, saved, created_at, updated_at) "
             "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
         )
-        cursor.execute(query, (entry_id, entry["sno"], entry.get("tyre_type", "Radial"), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
+        # Use provided sno or auto-generate
+        entry_sno = entry.get("sno") or next_sno
+        next_sno += 1
+        cursor.execute(query, (entry_id, entry_sno, entry.get("tyre_type", "Radial"), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
               net, money, entry.get("vehiclePhoto"), entry.get("grossPhoto"), entry.get("tarePhoto"), False, now, now))
         created_ids.append(entry_id)
     conn.commit()
