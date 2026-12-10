@@ -963,13 +963,13 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .pin-key-zero {
-  grid-column: span 3;
-  aspect-ratio: 3 / 1;
+  grid-column: span 2;
+  aspect-ratio: 2 / 1;
 }
 
 .pin-key-backspace {
-  grid-column: span 3;
-  aspect-ratio: 3 / 1;
+  grid-column: span 1;
+  aspect-ratio: 1 / 1;
 }
 
 .pin-key-backspace svg {
