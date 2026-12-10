@@ -1,0 +1,308 @@
+﻿import { Entry, Settings, User, EntryExitType } from "../types";
+
+// Get API base URL from environment or use default
+const API_BASE_URL =
+  (import.meta as any).env?.VITE_API_URL ||
+  "https://dharam-kaanta.onrender.com/api/v1";
+
+// Transform backend entry to frontend Entry type
+function transformEntry(backendEntry: any): Entry {
+  return {
+    id: parseInt(backendEntry.sno) || Date.now(),
+    invoiceNo: backendEntry.id || "",
+    date: backendEntry.createdAt
+      ? new Date(backendEntry.createdAt).toISOString().split("T")[0]
+      : new Date().toISOString().split("T")[0],
+    time: backendEntry.createdAt
+      ? new Date(backendEntry.createdAt).toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        })
+      : new Date().toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }),
+    vehicleNo: backendEntry.vehicle || "",
+    partyName: "", // Not in backend yet
+    material: backendEntry.tyreType || "Radial",
+    gross: parseFloat(backendEntry.gross) || 0,
+    tare: parseFloat(backendEntry.tare) || 0,
+    net: backendEntry.net || 0,
+    entryExit: "Entry" as EntryExitType,
+    remark: "",
+    operator: "", // Not in backend yet
+    photos: {
+      vehicle: backendEntry.vehiclePhoto || "",
+      gross: backendEntry.grossPhoto || "",
+      tare: backendEntry.tarePhoto || "",
+    },
+  };
+}
+
+// Transform frontend Entry to backend format
+function transformEntryToBackend(entry: Partial<Entry>): any {
+  return {
+    sno: entry.id,
+    vehicle: entry.vehicleNo,
+    tare: entry.tare?.toString(),
+    gross: entry.gross?.toString(),
+    tyre_type: entry.material || "Radial",
+    vehiclePhoto: entry.photos?.vehicle,
+    grossPhoto: entry.photos?.gross,
+    tarePhoto: entry.photos?.tare,
+  };
+}
+
+// Transform backend user to frontend User type
+function transformUser(backendUser: any): User {
+  return {
+    id: backendUser.id,
+    name: backendUser.name,
+    role: backendUser.role as "admin" | "operator",
+    pin: backendUser.pin,
+  };
+}
+
+async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Unknown error" }));
+    throw new Error(error.error || `HTTP error ${response.status}`);
+  }
+
+  if (response.status === 204) {
+    return {} as T;
+  }
+
+  return response.json();
+}
+
+// Default settings - defined as a constant to avoid TypeScript inference issues
+const DEFAULT_SETTINGS: Settings = {
+  title: "Dharam Kaanta",
+  subtitle: "Weighbridge Management System",
+  address: "",
+  gst: "",
+  operators: ["Operator 1", "Operator 2"],
+  activeOperator: "Operator 1",
+  materials: ["Sand", "Gravel (20mm)", "Stone Dust", "Cement (OPC 53)", "M-Sand"],
+  parties: [
+    "Shree Ram Traders",
+    "Mahadev Construction",
+    "Jai Bhole Cement",
+    "Sai Stone Crusher",
+    "Om Sai Traders",
+  ],
+  vehicles: [
+    "MH-12-AB-1234",
+    "MH-12-CD-5678",
+    "MH-14-EF-9012",
+    "MH-12-GH-3456",
+    "MH-12-IJ-7890",
+  ],
+  pin: "1234",
+  seeded: false,
+};
+
+// Entries API
+export const entriesApi = {
+  async getAll(params?: {
+    skip?: number;
+    limit?: number;
+    search?: string;
+    date_from?: string;
+    date_to?: string;
+  }): Promise<Entry[]> {
+    const query = new URLSearchParams();
+    if (params?.skip) query.set("skip", params.skip.toString());
+    if (params?.limit) query.set("limit", params.limit.toString());
+    if (params?.search) query.set("search", params.search);
+    if (params?.date_from) query.set("date_from", params.date_from);
+    if (params?.date_to) query.set("date_to", params.date_to);
+
+    const data = await fetchApi<any[]>(`/entries?${query.toString()}`);
+    return data.map(transformEntry);
+  },
+
+  async getById(id: string): Promise<Entry> {
+    const data = await fetchApi<any>(`/entries/${id}`);
+    return transformEntry(data);
+  },
+
+  async create(entry: Omit<Entry, "id">): Promise<Entry> {
+    const backendEntry = transformEntryToBackend(entry);
+    const data = await fetchApi<any>("/entries", {
+      method: "POST",
+      body: JSON.stringify(backendEntry),
+    });
+    return transformEntry(data);
+  },
+
+  async update(id: string, updates: Partial<Entry>): Promise<Entry> {
+    const backendUpdates = transformEntryToBackend(updates);
+    const data = await fetchApi<any>(`/entries/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(backendUpdates),
+    });
+    return transformEntry(data);
+  },
+
+  async delete(id: string): Promise<void> {
+    const entries = await this.getAll({ limit: 1000 });
+    const entry = entries.find((e) => e.id === parseInt(id));
+    if (entry) {
+      await fetchApi<void>(`/entries/${entry.invoiceNo}`, { method: "DELETE" });
+    }
+  },
+
+  async bulkCreate(entries: Omit<Entry, "id">[]): Promise<Entry[]> {
+    const backendEntries = entries.map(transformEntryToBackend);
+    const data = await fetchApi<any[]>("/entries/bulk", {
+      method: "POST",
+      body: JSON.stringify(backendEntries),
+    });
+    return data.map(transformEntry);
+  },
+
+  async getStats(): Promise<{
+    totalEntries: number;
+    savedEntries: number;
+    todayEntries: number;
+    totalWeight: number;
+    totalRevenue: number;
+  }> {
+    return fetchApi("/stats");
+  },
+
+  async export(
+    format: "excel" | "pdf" | "word",
+    params?: {
+      date_from?: string;
+      date_to?: string;
+      vehicle_filter?: string;
+    }
+  ): Promise<Blob> {
+    const query = new URLSearchParams();
+    query.set("format", format);
+    if (params?.date_from) query.set("date_from", params.date_from);
+    if (params?.date_to) query.set("date_to", params.date_to);
+    if (params?.vehicle_filter) query.set("vehicle_filter", params.vehicle_filter);
+
+    const response = await fetch(`${API_BASE_URL}/export?${query.toString()}`);
+    if (!response.ok) {
+      throw new Error("Export failed");
+    }
+    return response.blob();
+  },
+};
+
+// Users API
+export const usersApi = {
+  async getAll(): Promise<User[]> {
+    const data = await fetchApi<any[]>("/users");
+    return data.map(transformUser);
+  },
+
+  async getById(id: string): Promise<User> {
+    const data = await fetchApi<any>(`/users/${id}`);
+    return transformUser(data);
+  },
+
+  async create(user: Omit<User, "id">): Promise<User> {
+    const data = await fetchApi<any>("/users", {
+      method: "POST",
+      body: JSON.stringify(user),
+    });
+    return transformUser(data);
+  },
+
+  async update(id: string, updates: Partial<User>): Promise<User> {
+    const data = await fetchApi<any>(`/users/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(updates),
+    });
+    return transformUser(data);
+  },
+
+  async delete(id: string): Promise<void> {
+    await fetchApi<void>(`/users/${id}`, { method: "DELETE" });
+  },
+};
+
+// Settings API (stored in localStorage for now, can be moved to backend later)
+export const settingsApi = {
+  async get(): Promise<Settings> {
+    const data = localStorage.getItem("dharam_kaanta_settings");
+    if (data) {
+      return JSON.parse(data) as Settings;
+    }
+    return DEFAULT_SETTINGS;
+  },
+
+  async update(settings: Partial<Settings>): Promise<Settings> {
+    const current = await this.get();
+    // Filter out undefined values from partial settings
+    const filtered: Record<string, any> = {};
+    for (const key of Object.keys(settings)) {
+      const value = (settings as any)[key];
+      if (value !== undefined) {
+        filtered[key] = value;
+      }
+    }
+    const updated = { ...current, ...filtered } as Settings;
+    localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updated));
+    return updated;
+  },
+};
+
+// Google Sheets Sync API
+export const sheetsApi = {
+  async getStatus(): Promise<{
+    enabled: boolean;
+    spreadsheet_id: string | null;
+    sheet_name: string;
+  }> {
+    return fetchApi("/sheets/status");
+  },
+
+  async testConnection(): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+  }> {
+    return fetchApi("/sheets/test", { method: "POST" });
+  },
+
+  async syncAll(): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+    synced_count?: number;
+  }> {
+    return fetchApi("/sheets/sync", { method: "POST" });
+  },
+};
+
+// Health check
+export async function checkHealth(): Promise<{
+  status: string;
+  db_type: string;
+}> {
+  // Health endpoint is at root level, not under /api/v1
+  const response = await fetch("https://dharam-kaanta.onrender.com/health", {
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) {
+    throw new Error("Health check failed");
+  }
+  return response.json();
+}
