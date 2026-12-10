@@ -4,6 +4,8 @@ import {
   Edit2,
   Printer,
   Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Entry, Settings } from '../types';
 import { entriesApi, settingsApi } from '../services/api';
@@ -177,7 +179,7 @@ export const DashboardPage: FC = () => {
       if (thumbs.length === 0) {
         return (
           <div className='photos-cell'>
-            <span className='thumb-placeholder'>ï¿½</span>
+            <span className='thumb-placeholder'>—</span>
           </div>
         );
       }
@@ -504,7 +506,8 @@ export const DashboardPage: FC = () => {
               disabled={currentPage === 1}
               className='page-btn'
             >
-              ï¿½
+              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" />
             </Button>
             <Button
               variant='subtle'
@@ -513,7 +516,7 @@ export const DashboardPage: FC = () => {
               disabled={currentPage === 1}
               className='page-btn'
             >
-              ï¿½
+              <ChevronLeft className="w-4 h-4" />
             </Button>
             {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
               let pageNum = i + 1;
@@ -522,9 +525,9 @@ export const DashboardPage: FC = () => {
               return (
                 <Button
                   key={pageNum}
-                  variant={currentPage === pageNum ? 'primary' : 'subtle'}
-                  size='sm'
-                  className={currentPage === pageNum ? 'page-btn active' : 'page-btn'}
+                  variant={currentPage === pageNum ? "primary" : "subtle"}
+                  size="sm"
+                  className={currentPage === pageNum ? "page-btn active" : "page-btn"}
                   onClick={() => goToPage(pageNum)}
                 >
                   {pageNum}
@@ -532,22 +535,23 @@ export const DashboardPage: FC = () => {
               );
             })}
             <Button
-              variant='subtle'
-              size='sm'
+              variant="subtle"
+              size="sm"
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className='page-btn'
+              className="page-btn"
             >
-              ï¿½
+              <ChevronRight className="w-4 h-4" />
             </Button>
             <Button
-              variant='subtle'
-              size='sm'
+              variant="subtle"
+              size="sm"
               onClick={() => goToPage(totalPages)}
               disabled={currentPage === totalPages}
-              className='page-btn'
+              className="page-btn"
             >
-              ï¿½
+              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
         </div>
@@ -562,12 +566,8 @@ export const DashboardPage: FC = () => {
       >
         <p className='text-slate-600'>Are you sure you want to delete this entry? This action cannot be undone.</p>
         <div className='flex justify-end gap-3 mt-6'>
-          <Button variant='subtle' onClick={() => setShowDeleteConfirm(null)}>
-            Cancel
-          </Button>
-          <Button variant='danger' onClick={() => showDeleteConfirm && confirmDelete(showDeleteConfirm)}>
-            Delete
-          </Button>
+          <Button variant='subtle' onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
+          <Button variant='danger' onClick={() => showDeleteConfirm && confirmDelete(showDeleteConfirm)}>Delete</Button>
         </div>
       </Modal>
 
@@ -650,11 +650,16 @@ export const DashboardPage: FC = () => {
 
             <div className='slip-photos-title'>VEHICLE &amp; WEIGHT PHOTOS</div>
             <div className='slip-photos-grid'>
-              {[
-                { label: 'VEHICLE PHOTO', src: showSlipModal.photos?.vehicle },
-                { label: 'GROSS WEIGHT PHOTO', src: showSlipModal.photos?.gross },
-                { label: 'TARE WEIGHT PHOTO', src: showSlipModal.photos?.tare },
-              ].map((photo, i) => (
+              {[{
+                label: 'VEHICLE PHOTO',
+                src: showSlipModal.photos?.vehicle
+              }, {
+                label: 'GROSS WEIGHT PHOTO',
+                src: showSlipModal.photos?.gross
+              }, {
+                label: 'TARE WEIGHT PHOTO',
+                src: showSlipModal.photos?.tare
+              }].map((photo, i) => (
                 <div key={i} className='slip-photo-frame'>
                   <div className='slip-photo-title'>{photo.label}</div>
                   <div className='slip-photo-box'>

@@ -235,6 +235,7 @@ def row_to_dict(row):
         "money": d.get("money"),
         "vehiclePhoto": d.get("vehicle_photo") or d.get("vehiclePhoto"),
         "grossPhoto": d.get("gross_photo") or d.get("grossPhoto"),
+        "tarePhoto": d.get("tare_photo") or d.get("tarePhoto"),
         "saved": d.get("saved"),
         "createdAt": d.get("createdAt") or d.get("created_at"),
         "updatedAt": d.get("updatedAt") or d.get("updated_at"),

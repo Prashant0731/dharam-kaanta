@@ -14,6 +14,8 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [captured, setCaptured] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Start camera when modal opens
   useEffect(() => {
@@ -26,20 +28,70 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
   }, [isOpen, facingMode]);
 
   const startCamera = async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+      // Try with specific constraints for mobile
+      const constraints = {
+        video: { 
+          facingMode: { ideal: facingMode },
+          width: { ideal: 1280, min: 320, max: 1920 },
+          height: { ideal: 720, min: 240, max: 1080 },
+          frameRate: { ideal: 30, min: 15 }
+        },
         audio: false,
-      });
+      };
+      
+      const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
       setStream(mediaStream);
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
+        // Wait for video to be ready
+        await new Promise<void>((resolve) => {
+          if (videoRef.current) {
+            videoRef.current.onloadedmetadata = () => {
+              videoRef.current!.play().then(() => resolve()).catch(() => resolve());
+            };
+          } else {
+            resolve();
+          }
+        });
       }
       setCaptured(null);
     } catch (err) {
-      console.error('Camera access denied:', err);
-      alert('Camera access denied. Please allow camera permission.');
-      onClose();
+      console.error('Camera access error:', err);
+      let errorMessage = 'Camera access denied. Please allow camera permission.';
+      if (err instanceof DOMException) {
+        if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+          errorMessage = 'No camera found on this device.';
+        } else if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+          errorMessage = 'Camera permission denied. Please allow camera access in browser settings.';
+        } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+          errorMessage = 'Camera is in use by another application.';
+        } else if (err.name === 'OverconstrainedError') {
+          // Try with simpler constraints
+          try {
+            const simpleConstraints = {
+              video: { facingMode: { ideal: facingMode } },
+              audio: false,
+            };
+            const mediaStream = await navigator.mediaDevices.getUserMedia(simpleConstraints);
+            setStream(mediaStream);
+            if (videoRef.current) {
+              videoRef.current.srcObject = mediaStream;
+            }
+            setCaptured(null);
+            setIsLoading(false);
+            return;
+          } catch {
+            errorMessage = 'Camera does not support the requested resolution.';
+          }
+        }
+      }
+      setError(errorMessage);
+      setTimeout(() => onClose(), 3000);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -65,6 +117,13 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Check if video is ready
+    if (video.videoWidth === 0 || video.videoHeight === 0) {
+      setError('Camera not ready yet. Please wait...');
+      setTimeout(() => setError(null), 2000);
+      return;
+    }
+
     // Set canvas size to video size
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -73,12 +132,19 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     
     // Convert to base64
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
-    setCaptured(dataUrl);
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      setCaptured(dataUrl);
+    } catch (err) {
+      console.error('Capture failed:', err);
+      setError('Failed to capture photo. Please try again.');
+      setTimeout(() => setError(null), 2000);
+    }
   };
 
   const retakePhoto = () => {
     setCaptured(null);
+    setError(null);
   };
 
   const usePhoto = () => {
@@ -100,15 +166,16 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
             onClick={onClose}
             className="bg-white/10 hover:bg-white/20 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
             aria-label="Close camera"
+            disabled={isLoading}
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Camera View / Captured Photo */}
         <div className="relative bg-black min-h-[400px] flex items-center justify-center">
           {/* Live Video Stream */}
-          {!captured && videoRef.current && (
+          {!captured && videoRef.current && !isLoading && (
             <video
               ref={videoRef}
               autoPlay
@@ -131,10 +198,16 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
           <canvas ref={canvasRef} className="hidden" />
 
           {/* Loading/Error State */}
-          {!stream && !captured && (
+          {(isLoading || !stream) && !captured && (
             <div className="text-white text-center p-8">
               <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent mx-auto mb-4" />
-              <p>Starting camera...</p>
+              <p>{isLoading ? 'Starting camera...' : 'Camera not available'}</p>
+            </div>
+          )}
+
+          {error && (
+            <div className="absolute bottom-4 left-4 right-4 bg-red-600/90 text-white px-4 py-2 rounded-lg text-center text-sm">
+              {error}
             </div>
           )}
         </div>
@@ -148,16 +221,18 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
                 onClick={switchCamera}
                 className="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
                 aria-label="Switch camera"
+                disabled={isLoading || !stream}
               >
-                <RotateCcw className="w-5 h-5" />
+                <RotateCcw className="w-5 h-5" aria-hidden="true" />
                 <span>Switch</span>
               </button>
               <button
                 onClick={takePhoto}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors"
                 aria-label="Take photo"
+                disabled={isLoading || !stream}
               >
-                <Camera className="w-6 h-6" />
+                <Camera className="w-6 h-6" aria-hidden="true" />
                 <span>Capture</span>
               </button>
             </div>
@@ -169,7 +244,7 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
                 className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl flex items-center gap-2 transition-colors"
                 aria-label="Retake photo"
               >
-                <RotateCcw className="w-5 h-5" />
+                <RotateCcw className="w-5 h-5" aria-hidden="true" />
                 <span>Retake</span>
               </button>
               <button
@@ -177,7 +252,7 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
                 className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors"
                 aria-label="Use photo"
               >
-                <Check className="w-6 h-6" />
+                <Check className="w-6 h-6" aria-hidden="true" />
                 <span>Use Photo</span>
               </button>
             </div>

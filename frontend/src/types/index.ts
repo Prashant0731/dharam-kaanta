@@ -30,6 +30,7 @@ export interface Settings {
   subtitle: string;
   address: string;
   gst: string;
+  logo: string;
   operators: string[];
   activeOperator: string;
   materials: string[];

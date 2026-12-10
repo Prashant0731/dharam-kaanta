@@ -1,4 +1,3 @@
-﻿
 import { FC, useState } from 'react';
 import { User, Shield, Eye, Settings } from 'lucide-react';
 import { Delete } from 'lucide-react';
@@ -84,8 +83,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
             <div className='login-logo'>
               <Settings className='w-10 h-10 text-white' />
             </div>
-            <h1 className='login-title'>Dharam Kaanta</h1>
-            <p className='login-subtitle'>Weighbridge Management System</p>
+            <h1 className='login-title' style={{ whiteSpace: 'nowrap', fontSize: '24px' }}>Dharam Kaanta - Weighbridge Management System</h1>
           </div>
 
           {/* Role Selection */}
@@ -101,9 +99,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                   onClick={() => handleRoleChange(role)}
                 >
                   <span className='role-icon'>
-                    {role === 'admin' && <Shield className='w-5 h-5' />}
-                    {role === 'operator' && <User className='w-5 h-5' />}
-                    {role === 'viewer' && <Eye className='w-5 h-5' />}
+                    {role === 'admin' && <Shield className='w-4 h-4' />}
+                    {role === 'operator' && <User className='w-4 h-4' />}
+                    {role === 'viewer' && <Eye className='w-4 h-4' />}
                   </span>
                   <span className='role-name'>{role.charAt(0).toUpperCase() + role.slice(1)}</span>
                   <span className='role-desc'>
@@ -117,7 +115,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
           </div>
 
           {/* PIN Entry */}
-          <div className='login-section'>
+          <div className='login-section' style={{ marginBottom: '20px' }}>
             <label className='login-label'>Enter 4-Digit PIN</label>
             <div className='pin-display'>
               {Array.from({ length: 4 }, (_, i) => (
@@ -130,7 +128,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
               ))}
             </div>
 
-            <div className='pin-keypad' role='grid' aria-label='PIN keypad'>
+            <div className='pin-keypad' role='grid' aria-label='PIN keypad' style={{ gap: '8px', marginBottom: '16px' }}>
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
                 <button
                   key={num}
@@ -138,6 +136,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                   className='pin-key'
                   role='gridcell'
                   disabled={isLoading}
+                  style={{ fontSize: '20px', minHeight: '52px' }}
                 >
                   {num}
                 </button>
@@ -147,6 +146,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 className='pin-key pin-key-zero'
                 role='gridcell'
                 disabled={isLoading}
+                style={{ fontSize: '20px', minHeight: '52px' }}
               >
                 0
               </button>
@@ -156,8 +156,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 role='gridcell'
                 aria-label='Backspace'
                 disabled={isLoading || pin.length === 0}
+                style={{ fontSize: '20px', minHeight: '52px' }}
               >
-                <Delete className='w-5 h-5' />
+                <Delete className='w-4 h-4' />
               </button>
             </div>
 
@@ -165,6 +166,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
               onClick={handleLogin}
               disabled={isLoading || pin.length !== 4}
               className='login-btn'
+              style={{ padding: '10px 16px', fontSize: '14px' }}
             >
               {isLoading ? 'Logging in...' : 'Unlock System'}
             </button>
@@ -187,4 +189,3 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
 };
 
 export default LoginPage;
-

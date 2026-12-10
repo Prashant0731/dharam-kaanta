@@ -11,7 +11,7 @@ export const SettingsPage: FC = () => {
   const [users, setUsers] = useState<UserType[]>([]);
   
   // Form states for company details
-  const [branding, setBranding] = useState({ title: "", subtitle: "", address: "", gst: "" });
+  const [branding, setBranding] = useState({ title: "", subtitle: "", address: "", gst: "", logo: "" });
   const [newParty, setNewParty] = useState("");
   const [newMaterial, setNewMaterial] = useState("");
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -52,7 +52,7 @@ export const SettingsPage: FC = () => {
           usersApi.getAll(),
         ]);
         setSettingsState(settingsData);
-        setBranding({ title: settingsData.title, subtitle: settingsData.subtitle, address: settingsData.address, gst: settingsData.gst });
+        setBranding({ title: settingsData.title, subtitle: settingsData.subtitle, address: settingsData.address, gst: settingsData.gst, logo: settingsData.logo || "" });
         setUsers(usersData);
         // Sync users to settings.operators
         await syncUsersToSettings(usersData);
@@ -69,7 +69,7 @@ export const SettingsPage: FC = () => {
         try {
           const newSettings = JSON.parse(e.newValue);
           setSettingsState(newSettings);
-          setBranding({ title: newSettings.title, subtitle: newSettings.subtitle, address: newSettings.address, gst: newSettings.gst });
+          setBranding({ title: newSettings.title, subtitle: newSettings.subtitle, address: newSettings.address, gst: newSettings.gst, logo: newSettings.logo || "" });
         } catch {
         }
       }
@@ -78,7 +78,7 @@ export const SettingsPage: FC = () => {
     const handleCustomEvent = (e: CustomEvent) => {
       const newSettings = e.detail;
       setSettingsState(newSettings);
-      setBranding({ title: newSettings.title, subtitle: newSettings.subtitle, address: newSettings.address, gst: newSettings.gst });
+      setBranding({ title: newSettings.title, subtitle: newSettings.subtitle, address: newSettings.address, gst: newSettings.gst, logo: newSettings.logo || "" });
     };
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("dharam-kaanta-settings-updated", handleCustomEvent as EventListener);
@@ -270,7 +270,27 @@ export const SettingsPage: FC = () => {
             <div>
               <label style={{fontSize: "13px", fontWeight: "700", display: "block", marginBottom: "4px"}}>Address & Contact (Printed on Slips)</label>
               <input type="text" id="setAddress" className="field-input" placeholder="e.g. NH-10, Rohtak, Haryana - Mob: 98XXXXXXXX" value={branding.address} onChange={(e) => handleBrandingChange("address", e.target.value)} />
+            </div>            <div>
+              <label style={{fontSize: '13px', fontWeight: '700', display: 'block', marginBottom: '4px'}}>Logo (Printed on Slips)</label>
+              <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                <input type="file" id="setLogo" accept="image/*" hidden onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                      handleBrandingChange('logo', event.target?.result as string);
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }} />
+                <Button type="button" variant="subtle" onClick={() => document.getElementById('setLogo')?.click()}>
+                  <Upload className="w-4 h-4" />
+                  Upload Logo
+                </Button>
+                {branding.logo && <img src={branding.logo} alt="Logo" style={{width:60, height:60, objectFit:'contain', border: '1px solid #cbd5e1', borderRadius: '8px'}} />}
+              </div>
             </div>
+
             <Button type="button" className="btn-primary" onClick={saveBranding} style={{background: "var(--green-save)"}}>
               <Save className="w-4 h-4" />
               Save Company Details
@@ -471,3 +491,7 @@ export const SettingsPage: FC = () => {
     </div>
   );
 };
+
+
+
+

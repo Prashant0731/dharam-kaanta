@@ -1,0 +1,10 @@
+        <Topbar
+          operators={settings?.operators || []}
+          activeOperator={settings?.activeOperator || loggedInUser?.name || ''}
+          onOperatorChange={handleOperatorChange}
+          onLogout={handleLogout}
+          onOpenSettings={allowedViews.includes('settings') ? handleOpenSettings : undefined}
+          onOpenUsers={allowedViews.includes('users') ? handleOpenUsers : undefined}
+          settings={settings}
+          loggedInUser={loggedInUser}
+        />

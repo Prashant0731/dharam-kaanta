@@ -1,48 +1,49 @@
-﻿import { FC, useState, useEffect, useMemo, useCallback } from "react";
+import { FC, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Save,
   RotateCcw,
   FileText,
   Printer,
-} from "lucide-react";
-import { Entry, Settings, EntryExitType } from "../types";
-import { settingsApi, entriesApi } from "../services/api";
-import { downloadSlipPNG } from "../services/canvasPrint";
-import { Button } from "../components/Button";
-import { PhotoCard } from "../components/PhotoCard";
-import { Modal } from "../components/Modal";
+} from 'lucide-react';
+import { Scale } from 'lucide-react';
+import { Entry, Settings, EntryExitType } from '../types';
+import { settingsApi, entriesApi } from '../services/api';
+import { downloadSlipPNG } from '../services/canvasPrint';
+import { Button } from '../components/Button';
+import { PhotoCard } from '../components/PhotoCard';
+import { Modal } from '../components/Modal';
 
-const todayISO = () => new Date().toISOString().split("T")[0];
+const todayISO = () => new Date().toISOString().split('T')[0];
 const currentTimeStr = () =>
-  new Date().toLocaleTimeString("en-IN", {
-    hour: "2-digit",
-    minute: "2-digit",
+  new Date().toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
     hour12: false,
   });
 
 const initialFormData = {
   date: todayISO(),
   time: currentTimeStr(),
-  vehicleNo: "",
-  partyName: "",
-  material: "",
-  gross: "",
-  tare: "",
-  entryExit: "Entry" as EntryExitType,
-  remark: "",
-  operator: "",
-  invoiceNo: "",
-  photos: { vehicle: "", gross: "", tare: "" },
+  vehicleNo: '',
+  partyName: '',
+  material: '',
+  gross: '',
+  tare: '',
+  entryExit: 'Entry' as EntryExitType,
+  remark: '',
+  operator: '',
+  invoiceNo: '',
+  photos: { vehicle: '', gross: '', tare: '' },
 };
 
 export const WorkingPage: FC = () => {
   const [formData, setFormData] = useState(initialFormData);
   const [settings, setSettingsState] = useState<Settings | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
-  const [newInvoiceNo, setNewInvoiceNo] = useState("");
+  const [newInvoiceNo, setNewInvoiceNo] = useState('');
   const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [photos, setPhotos] = useState({ vehicle: "", gross: "", tare: "" });
+  const [photos, setPhotos] = useState({ vehicle: '', gross: '', tare: '' });
   const [editingId, setEditingId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -71,7 +72,7 @@ export const WorkingPage: FC = () => {
   }, []);
 
   const handlePhotoChange = useCallback(
-    (type: "vehicle" | "gross" | "tare", base64: string) => {
+    (type: 'vehicle' | 'gross' | 'tare', base64: string) => {
       setPhotos((prev) => ({ ...prev, [type]: base64 }));
     },
     []
@@ -80,14 +81,14 @@ export const WorkingPage: FC = () => {
   const generateInvoiceNo = useCallback(() => {
     // Generate locally for speed, API will assign actual UUID
     const timestamp = Date.now();
-    return `INV-${String(timestamp).slice(-5)}`;
+    return `INV-${timestamp}`;
   }, []);
 
   // Update invoice badge and placeholder when form changes
   const updateInvoiceBadge = useCallback(() => {
     const nextInv = generateInvoiceNo();
     setNewInvoiceNo(nextInv);
-    const inp = document.getElementById("invoiceNo") as HTMLInputElement | null;
+    const inp = document.getElementById('invoiceNo') as HTMLInputElement | null;
     if (inp && !inp.value.trim()) inp.placeholder = `Auto (${nextInv})`;
   }, [generateInvoiceNo]);
 
@@ -95,27 +96,26 @@ export const WorkingPage: FC = () => {
     if (isSaving) return;
     const vehicleNo = formData.vehicleNo.trim().toUpperCase();
     if (!vehicleNo) {
-      alert("Please enter Vehicle Number!");
+      alert('Please enter Vehicle Number!');
       return;
     }
     const gross = parseFloat(formData.gross) || 0;
     const tare = parseFloat(formData.tare) || 0;
-    if (gross < 0 || tare < 0) return alert("Weights cannot be negative!");
+    if (gross < 0 || tare < 0) return alert('Weights cannot be negative!');
 
     setIsSaving(true);
     try {
       const partyName = formData.partyName.trim();
       const net = Number((gross - tare).toFixed(2));
       const material = formData.material.trim();
-      const remark = formData.remark.trim() || "-";
+      const remark = formData.remark.trim() || '-';
       const invoiceNo = formData.invoiceNo.trim() || generateInvoiceNo();
       const entryExit = formData.entryExit as EntryExitType;
 
-      let record: Entry;
       if (editingId) {
         // For editing, we use the invoiceNo (which is the backend UUID) as the ID
         const backendId = formData.invoiceNo;
-        const entryData: Omit<Entry, "id"> = {
+        const entryData: Omit<Entry, 'id'> = {
           date: formData.date,
           time: formData.time,
           vehicleNo,
@@ -128,11 +128,11 @@ export const WorkingPage: FC = () => {
           invoiceNo,
           entryExit,
           photos: { ...photos },
-          operator: settings?.activeOperator || "Operator 1",
+          operator: settings?.activeOperator || 'Operator 1',
         };
-        record = await entriesApi.update(backendId, entryData);
+        await entriesApi.update(backendId, entryData);
       } else {
-        const entryData: Omit<Entry, "id"> = {
+        const entryData: Omit<Entry, 'id'> = {
           date: todayISO(),
           time: currentTimeStr(),
           vehicleNo,
@@ -145,16 +145,16 @@ export const WorkingPage: FC = () => {
           invoiceNo,
           entryExit,
           photos: { ...photos },
-          operator: settings?.activeOperator || "Operator 1",
+          operator: settings?.activeOperator || 'Operator 1',
         };
-        record = await entriesApi.create(entryData);
+        await entriesApi.create(entryData);
       }
 
-      alert(editingId ? `Updated ${record.invoiceNo}!` : `Saved ${record.invoiceNo}!`);
+      alert(editingId ? `Updated!` : `Saved!`);
       resetWorkingForm();
       updateInvoiceBadge();
     } catch (err) {
-      alert("Error saving entry: " + (err as Error).message);
+      alert('Error saving entry: ' + (err as Error).message);
     } finally {
       setIsSaving(false);
     }
@@ -170,7 +170,7 @@ export const WorkingPage: FC = () => {
 
   const handlePrint = useCallback(async () => {
     if (!hasRequiredData) {
-      alert("Please fill Vehicle No., Gross Weight, and Tare Weight");
+      alert('Please fill Vehicle No., Gross Weight, and Tare Weight');
       return;
     }
 
@@ -207,7 +207,7 @@ export const WorkingPage: FC = () => {
       time: currentTimeStr(),
       operator: currentOperator,
     });
-    setPhotos({ vehicle: "", gross: "", tare: "" });
+    setPhotos({ vehicle: '', gross: '', tare: '' });
     setEditingId(null);
     setShowClearConfirm(false);
     updateInvoiceBadge();
@@ -216,9 +216,9 @@ export const WorkingPage: FC = () => {
   // Build all photos array for lightbox
   const allPhotos = useMemo(
     () => [
-      { label: "Vehicle Photo", src: photos.vehicle },
-      { label: "Gross Weight Photo", src: photos.gross },
-      { label: "Tare Weight Photo", src: photos.tare },
+      { label: 'Vehicle Photo', src: photos.vehicle },
+      { label: 'Gross Weight Photo', src: photos.gross },
+      { label: 'Tare Weight Photo', src: photos.tare },
     ].filter((p) => p.src),
     [photos]
   );
@@ -231,7 +231,7 @@ export const WorkingPage: FC = () => {
       time: currentTimeStr(),
       operator: currentOperator,
     });
-    setPhotos({ vehicle: "", gross: "", tare: "" });
+    setPhotos({ vehicle: '', gross: '', tare: '' });
     setEditingId(null);
   }, [formData.operator]);
 
@@ -244,24 +244,24 @@ export const WorkingPage: FC = () => {
         setFormData({
           date: entry.date,
           time: entry.time,
-          vehicleNo: entry.vehicleNo || "",
-          partyName: entry.partyName || "",
-          gross: String(entry.gross ?? ""),
-          tare: String(entry.tare ?? ""),
-          material: entry.material || "",
-          remark: entry.remark === "-" ? "" : entry.remark || "",
-          invoiceNo: entry.invoiceNo || "",
-          entryExit: entry.entryExit || "Entry",
-          operator: entry.operator || "",
-          photos: entry.photos || { vehicle: "", gross: "", tare: "" },
+          vehicleNo: entry.vehicleNo || '',
+          partyName: entry.partyName || '',
+          gross: String(entry.gross ?? ''),
+          tare: String(entry.tare ?? ''),
+          material: entry.material || '',
+          remark: entry.remark === '-' ? '' : entry.remark || '',
+          invoiceNo: entry.invoiceNo || '',
+          entryExit: entry.entryExit || 'Entry',
+          operator: entry.operator || '',
+          photos: entry.photos || { vehicle: '', gross: '', tare: '' },
         });
-        setPhotos(entry.photos || { vehicle: "", gross: "", tare: "" });
+        setPhotos(entry.photos || { vehicle: '', gross: '', tare: '' });
         updateInvoiceBadge();
       }
     };
-    window.addEventListener("dharam-kaanta-edit-entry", handleEditEvent as EventListener);
+    window.addEventListener('dharam-kaanta-edit-entry', handleEditEvent as EventListener);
     return () =>
-      window.removeEventListener("dharam-kaanta-edit-entry", handleEditEvent as EventListener);
+      window.removeEventListener('dharam-kaanta-edit-entry', handleEditEvent as EventListener);
   }, [updateInvoiceBadge]);
 
   // Handle goto working from dashboard
@@ -271,210 +271,210 @@ export const WorkingPage: FC = () => {
       resetWorkingForm();
       updateInvoiceBadge();
     };
-    window.addEventListener("dharam-kaanta-goto-working", handleGotoWorking);
-    return () => window.removeEventListener("dharam-kaanta-goto-working", handleGotoWorking);
+    window.addEventListener('dharam-kaanta-goto-working', handleGotoWorking);
+    return () => window.removeEventListener('dharam-kaanta-goto-working', handleGotoWorking);
   }, [resetWorkingForm, updateInvoiceBadge]);
 
   // Handle load demo data
   useEffect(() => {
     const handleLoadDemo = async () => {
-      const { generateDemoEntries } = await import("../services/canvasImage");
+      const { generateDemoEntries } = await import('../services/canvasImage');
       const demos = await generateDemoEntries();
       for (const demo of demos) {
         await entriesApi.create(demo);
       }
-      alert("5 Demo Entries with all 3 photos loaded!");
+      alert('5 Demo Entries with all 3 photos loaded!');
     };
-    window.addEventListener("dharam-kaanta-load-demo", handleLoadDemo);
-    return () => window.removeEventListener("dharam-kaanta-load-demo", handleLoadDemo);
+    window.addEventListener('dharam-kaanta-load-demo', handleLoadDemo);
+    return () => window.removeEventListener('dharam-kaanta-load-demo', handleLoadDemo);
   }, []);
 
   return (
-    <div className="view-section active" id="view-working">
-      <div className="panel-card">
+    <div className='view-section active' id='view-working'>
+      <div className='panel-card'>
         {/* Panel Header - matching reference HTML */}
-        <div className="panel-header">
-          <div className="panel-title">
-            <span>??</span>
-            <span id="workingPanelTitle">
-              {editingId ? `Editing ${formData.invoiceNo || formData.vehicleNo}` : "New Entry - Weighbridge"}
+        <div className='panel-header'>
+          <div className='panel-title'>
+            <Scale className='w-5 h-5' />
+            <span id='workingPanelTitle'>
+              {editingId ? `Editing ${formData.invoiceNo}` : 'New Entry'}
             </span>
           </div>
-          <span className="invoice-badge" id="workingInvoiceBadge">
-            {formData.invoiceNo || "Auto-generate"}
+          <span className='invoice-badge' id='workingInvoiceBadge'>
+            {formData.invoiceNo || 'Auto-generate'}
           </span>
         </div>
 
         {/* Panel Body */}
-        <div className="panel-body">
+        <div className='panel-body'>
           {/* Form Grid - matching reference HTML */}
-          <div className="form-grid">
+          <div className='form-grid'>
             {/* Left Column */}
-            <div className="form-col">
-              <div className="field-row">
-                <label className="field-pill" htmlFor="vehicleNo">
+            <div className='form-col'>
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='vehicleNo'>
                   Vehicle Number :
                 </label>
                 <input
-                  type="text"
-                  id="vehicleNo"
-                  className="field-input"
+                  type='text'
+                  id='vehicleNo'
+                  className='field-input'
                   value={formData.vehicleNo}
-                  onChange={(e) => handleInputChange("vehicleNo", e.target.value.toUpperCase())}
-                  placeholder="Enter Vehicle Number"
+                  onChange={(e) => handleInputChange('vehicleNo', e.target.value.toUpperCase())}
+                  placeholder='Enter Vehicle Number'
                 />
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="partyName">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='partyName'>
                   Party Name :
                 </label>
                 <input
-                  type="text"
-                  id="partyName"
-                  className="field-input"
-                  list="partyDatalist"
+                  type='text'
+                  id='partyName'
+                  className='field-input'
+                  list='partyDatalist'
                   value={formData.partyName}
-                  onChange={(e) => handleInputChange("partyName", e.target.value)}
-                  placeholder="Enter Party Name"
+                  onChange={(e) => handleInputChange('partyName', e.target.value)}
+                  placeholder='Enter Party Name'
                 />
-                <datalist id="partyDatalist">
+                <datalist id='partyDatalist'>
                   {settings?.parties.map((p) => (
                     <option key={p} value={p} />
                   ))}
                 </datalist>
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="grossWeight">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='grossWeight'>
                   Gross Weight (Kg) :
                 </label>
                 <input
-                  type="number"
-                  id="grossWeight"
-                  className="field-input"
+                  type='number'
+                  id='grossWeight'
+                  className='field-input'
                   value={formData.gross}
-                  onChange={(e) => handleInputChange("gross", e.target.value)}
-                  placeholder="Enter Gross Weight"
-                  step="any"
+                  onChange={(e) => handleInputChange('gross', e.target.value)}
+                  placeholder='Enter Gross Weight'
+                  step='any'
                 />
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="tareWeight">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='tareWeight'>
                   Tare Weight (Kg) :
                 </label>
                 <input
-                  type="number"
-                  id="tareWeight"
-                  className="field-input"
+                  type='number'
+                  id='tareWeight'
+                  className='field-input'
                   value={formData.tare}
-                  onChange={(e) => handleInputChange("tare", e.target.value)}
-                  placeholder="Enter Tare Weight"
-                  step="any"
+                  onChange={(e) => handleInputChange('tare', e.target.value)}
+                  placeholder='Enter Tare Weight'
+                  step='any'
                 />
               </div>
             </div>
 
             {/* Right Column */}
-            <div className="form-col">
-              <div className="field-row">
-                <div className="field-pill">Net Weight (Kg) :</div>
+            <div className='form-col'>
+              <div className='field-row'>
+                <div className='field-pill'>Net Weight (Kg) :</div>
                 <div
-                  id="netWeightBox"
-                  className={`net-box${netWeight < 0 && parseFloat(formData.gross) > 0 ? " warning" : ""}`}
+                  id='netWeightBox'
+                  className="net-box"
                 >
-                  {netWeight.toLocaleString("en-IN", {
+                  {netWeight.toLocaleString('en-IN', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
                 </div>
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="material">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='material'>
                   Material :
                 </label>
                 <input
-                  type="text"
-                  id="material"
-                  className="field-input"
-                  list="materialDatalist"
+                  type='text'
+                  id='material'
+                  className='field-input'
+                  list='materialDatalist'
                   value={formData.material}
-                  onChange={(e) => handleInputChange("material", e.target.value)}
-                  placeholder="Enter Material"
+                  onChange={(e) => handleInputChange('material', e.target.value)}
+                  placeholder='Enter Material'
                 />
-                <datalist id="materialDatalist">
+                <datalist id='materialDatalist'>
                   {settings?.materials.map((m) => (
                     <option key={m} value={m} />
                   ))}
                 </datalist>
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="remark">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='remark'>
                   Remark :
                 </label>
                 <input
-                  type="text"
-                  id="remark"
-                  className="field-input"
+                  type='text'
+                  id='remark'
+                  className='field-input'
                   value={formData.remark}
-                  onChange={(e) => handleInputChange("remark", e.target.value)}
-                  placeholder="Enter Remark"
+                  onChange={(e) => handleInputChange('remark', e.target.value)}
+                  placeholder='Enter Remark'
                 />
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="invoiceNo">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='invoiceNo'>
                   Invoice :
                 </label>
                 <input
-                  type="text"
-                  id="invoiceNo"
-                  className="field-input"
+                  type='text'
+                  id='invoiceNo'
+                  className='field-input'
                   value={formData.invoiceNo}
-                  onChange={(e) => handleInputChange("invoiceNo", e.target.value)}
+                  onChange={(e) => handleInputChange('invoiceNo', e.target.value)}
                   placeholder={`Auto (${newInvoiceNo})`}
                 />
               </div>
-              <div className="field-row">
-                <label className="field-pill" htmlFor="entryExit">
+              <div className='field-row'>
+                <label className='field-pill' htmlFor='entryExit'>
                   Entry / Exit :
                 </label>
                 <select
-                  id="entryExit"
-                  className="field-select"
+                  id='entryExit'
+                  className='field-select'
                   value={formData.entryExit}
                   onChange={(e) =>
-                    handleInputChange("entryExit", e.target.value as EntryExitType)
+                    handleInputChange('entryExit', e.target.value as EntryExitType)
                   }
                 >
-                  <option value="Entry">Entry</option>
-                  <option value="Exit">Exit</option>
-                  <option value="Gross Only">Gross Only</option>
-                  <option value="Tare Only">Tare Only</option>
+                  <option value='Entry'>Entry</option>
+                  <option value='Exit'>Exit</option>
+                  <option value='Gross Only'>Gross Only</option>
+                  <option value='Tare Only'>Tare Only</option>
                 </select>
               </div>
             </div>
           </div>
 
           {/* 3 Photo Cards - matching reference HTML */}
-          <div className="photos-grid">
+          <div className='photos-grid'>
             <PhotoCard
               value={photos.vehicle}
-              onChange={(base64) => handlePhotoChange("vehicle", base64)}
-              label="Vehicle Photo"
+              onChange={(base64) => handlePhotoChange('vehicle', base64)}
+              label='Vehicle Photo'
               onOpenLightbox={(window as any).openLightbox}
               allPhotos={allPhotos}
               photoIndex={0}
             />
             <PhotoCard
               value={photos.gross}
-              onChange={(base64) => handlePhotoChange("gross", base64)}
-              label="Gross Weight Photo"
+              onChange={(base64) => handlePhotoChange('gross', base64)}
+              label='Gross Weight Photo'
               onOpenLightbox={(window as any).openLightbox}
               allPhotos={allPhotos}
               photoIndex={1}
             />
             <PhotoCard
               value={photos.tare}
-              onChange={(base64) => handlePhotoChange("tare", base64)}
-              label="Tare Weight Photo"
+              onChange={(base64) => handlePhotoChange('tare', base64)}
+              label='Tare Weight Photo'
               onOpenLightbox={(window as any).openLightbox}
               allPhotos={allPhotos}
               photoIndex={2}
@@ -482,33 +482,33 @@ export const WorkingPage: FC = () => {
           </div>
 
           {/* Bottom Actions - matching reference HTML */}
-          <div className="bottom-actions">
+          <div className='bottom-actions'>
             <Button
-              variant="big-save"
-              className="btn-big btn-save"
+              variant='big-save'
+              className='btn-big btn-save'
               onClick={handleSave}
               disabled={!hasRequiredData || isSaving}
             >
-              <Save className="w-5 h-5" />
-              <span id="saveEntryBtnText">
-                {editingId ? "Update Entry" : "Save Entry"}
+              <Save className='w-5 h-5' />
+              <span id='saveEntryBtnText'>
+                {editingId ? 'Update Entry' : 'Save Entry'}
               </span>
             </Button>
             <Button
-              variant="big-clear"
-              className="btn-big btn-clear"
+              variant='big-clear'
+              className='btn-big btn-clear'
               onClick={handleClear}
             >
-              <RotateCcw className="w-5 h-5" />
+              <RotateCcw className='w-5 h-5' />
               Clear Form
             </Button>
             <Button
-              variant="big-print"
-              className="btn-big btn-report"
+              variant='big-print'
+              className='btn-big btn-report'
               onClick={handlePrint}
               disabled={!hasRequiredData}
             >
-              <FileText className="w-5 h-5" />
+              <FileText className='w-5 h-5' />
               Generate Report
             </Button>
           </div>
@@ -519,24 +519,24 @@ export const WorkingPage: FC = () => {
       <Modal
         isOpen={showInvoiceModal}
         onClose={() => setShowInvoiceModal(false)}
-        title="New Invoice Number"
-        size="sm"
+        title='New Invoice Number'
+        size='sm'
       >
-        <p className="text-slate-600 mb-4">Auto-generated invoice number:</p>
+        <p className='text-slate-600 mb-4'>Auto-generated invoice number:</p>
         <input
-          type="text"
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-center text-lg font-mono mb-4"
+          type='text'
+          className='w-full px-3 py-2 border border-slate-300 rounded-lg text-center text-lg font-mono mb-4'
           value={newInvoiceNo}
           readOnly
         />
-        <p className="text-sm text-slate-500 mb-4">Click "Use This" to apply or modify as needed.</p>
-        <div className="flex justify-end gap-3">
-          <Button variant="subtle" onClick={() => setShowInvoiceModal(false)}>
+        <p className='text-sm text-slate-500 mb-4'>Click 'Use This' to apply or modify as needed.</p>
+        <div className='flex justify-end gap-3'>
+          <Button variant='subtle' onClick={() => setShowInvoiceModal(false)}>
             Cancel
           </Button>
           <Button
             onClick={() => {
-              handleInputChange("invoiceNo", newInvoiceNo);
+              handleInputChange('invoiceNo', newInvoiceNo);
               setShowInvoiceModal(false);
             }}
           >
@@ -549,17 +549,17 @@ export const WorkingPage: FC = () => {
       <Modal
         isOpen={showClearConfirm}
         onClose={() => setShowClearConfirm(false)}
-        title="Clear Form"
-        size="sm"
+        title='Clear Form'
+        size='sm'
       >
-        <p className="text-slate-600">
+        <p className='text-slate-600'>
           Are you sure you want to clear the form? All unsaved data will be lost.
         </p>
-        <div className="flex justify-end gap-3 mt-6">
-          <Button variant="subtle" onClick={() => setShowClearConfirm(false)}>
+        <div className='flex justify-end gap-3 mt-6'>
+          <Button variant='subtle' onClick={() => setShowClearConfirm(false)}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={confirmClear}>
+          <Button variant='danger' onClick={confirmClear}>
             Clear
           </Button>
         </div>
@@ -569,103 +569,103 @@ export const WorkingPage: FC = () => {
       <Modal
         isOpen={showSlipModal !== null}
         onClose={() => setShowSlipModal(null)}
-        title="Report Slip"
-        size="xl"
+        title='Report Slip'
+        size='xl'
       >
         {showSlipModal && settings && (
-          <div id="printSlipArea">
-            <div className="slip-head">
+          <div id='printSlipArea'>
+            <div className='slip-head'>
               <h2>{settings.title.toUpperCase()}</h2>
               <p>{settings.subtitle}</p>
               <p>{settings.address}</p>
               <p>GSTIN: {settings.gst}</p>
-              <span className="slip-subtitle">VEHICLE WEIGHT REPORT</span>
+              <span className='slip-subtitle'>VEHICLE WEIGHT REPORT</span>
             </div>
 
-            <table className="slip-table">
+            <table className='slip-table'>
               <tbody>
                 <tr>
-                  <td className="slip-label">Invoice No.</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.invoiceNo}</td>
+                  <td className='slip-label'>Invoice No.</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.invoiceNo}</td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Date / Time</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">
+                  <td className='slip-label'>Date / Time</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>
                     {showSlipModal.date} / {showSlipModal.time}
                   </td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Vehicle No.</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">
+                  <td className='slip-label'>Vehicle No.</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>
                     <strong>{showSlipModal.vehicleNo}</strong>
                   </td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Party Name</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.partyName || "-"}</td>
+                  <td className='slip-label'>Party Name</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.partyName || '-'}</td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Material</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.material || "-"}</td>
+                  <td className='slip-label'>Material</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.material || '-'}</td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Gross Weight</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">
-                    {showSlipModal.gross?.toLocaleString() || "-"} Kg
+                  <td className='slip-label'>Gross Weight</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>
+                    {showSlipModal.gross?.toLocaleString() || '-'} Kg
                   </td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Tare Weight</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">
-                    {showSlipModal.tare?.toLocaleString() || "-"} Kg
+                  <td className='slip-label'>Tare Weight</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>
+                    {showSlipModal.tare?.toLocaleString() || '-'} Kg
                   </td>
                 </tr>
-                <tr className="slip-net-row">
-                  <td className="slip-label">Net Weight</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">
-                    <strong>{showSlipModal.net?.toLocaleString() || "-"} Kg</strong>
+                <tr className='slip-net-row'>
+                  <td className='slip-label'>Net Weight</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>
+                    <strong>{showSlipModal.net?.toLocaleString() || '-'} Kg</strong>
                   </td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Entry/Exit</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.entryExit}</td>
+                  <td className='slip-label'>Entry/Exit</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.entryExit}</td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Operator</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.operator}</td>
+                  <td className='slip-label'>Operator</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.operator}</td>
                 </tr>
                 <tr>
-                  <td className="slip-label">Remark</td>
-                  <td className="slip-colon">:</td>
-                  <td className="slip-value">{showSlipModal.remark || "-"}</td>
+                  <td className='slip-label'>Remark</td>
+                  <td className='slip-colon'>:</td>
+                  <td className='slip-value'>{showSlipModal.remark || '-'}</td>
                 </tr>
               </tbody>
             </table>
 
-            <div className="slip-photos-title">VEHICLE &amp; WEIGHT PHOTOS</div>
-            <div className="slip-photos-grid">
+            <div className='slip-photos-title'>VEHICLE &amp; WEIGHT PHOTOS</div>
+            <div className='slip-photos-grid'>
               {[
-                { label: "VEHICLE PHOTO", src: showSlipModal.photos?.vehicle },
-                { label: "GROSS WEIGHT PHOTO", src: showSlipModal.photos?.gross },
-                { label: "TARE WEIGHT PHOTO", src: showSlipModal.photos?.tare },
+                { label: 'VEHICLE PHOTO', src: showSlipModal.photos?.vehicle },
+                { label: 'GROSS WEIGHT PHOTO', src: showSlipModal.photos?.gross },
+                { label: 'TARE WEIGHT PHOTO', src: showSlipModal.photos?.tare },
               ].map((photo, i) => (
-                <div key={i} className="slip-photo-frame">
-                  <div className="slip-photo-title">{photo.label}</div>
-                  <div className="slip-photo-box">
+                <div key={i} className='slip-photo-frame'>
+                  <div className='slip-photo-title'>{photo.label}</div>
+                  <div className='slip-photo-box'>
                     {photo.src ? (
                       <img src={photo.src} alt={photo.label} />
                     ) : (
-                      <div style={{ color: "#64748b", textAlign: "center", padding: "40px" }}>
+                      <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>
                         No Photo Attached
                       </div>
                     )}
@@ -674,17 +674,17 @@ export const WorkingPage: FC = () => {
               ))}
             </div>
 
-            <div className="slip-signatures">
+            <div className='slip-signatures'>
               <div>Driver Signature</div>
               <div>Operator: {showSlipModal.operator}</div>
             </div>
 
-            <div className="text-center mt-6">
-              <Button variant="print" onClick={() => window.print()}>
-                <Printer className="w-4 h-4" />
+            <div className='text-center mt-6'>
+              <Button variant='print' onClick={() => window.print()}>
+                <Printer className='w-4 h-4' />
                 Print
               </Button>
-              <Button variant="subtle" className="ml-2" onClick={() => setShowSlipModal(null)}>
+              <Button variant='subtle' className='ml-2' onClick={() => setShowSlipModal(null)}>
                 Close
               </Button>
             </div>

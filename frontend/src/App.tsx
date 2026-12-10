@@ -1,4 +1,4 @@
-﻿
+
 import { FC, useState, useEffect, useCallback } from 'react';
 import { ViewName, ToastMessage, UserRole, User } from './types';
 import { getSettings, initializeStorage } from './services/storage';
@@ -156,6 +156,8 @@ export const App: FC = () => {
     setShowLoginPage(false);
     unlockSystem();
     showToast('Welcome, ' + user.name + ' (' + user.role + ')', 'success');
+    // Store user in localStorage for ReportsPage admin check
+    localStorage.setItem('dharam_kaanta_user', JSON.stringify(user));
     
     // Navigate to default view based on role
     const allowedViews = getAllowedViews(user.role);
@@ -251,14 +253,17 @@ export const App: FC = () => {
       />
 
       {/* Topbar - Outside app-shell per reference HTML */}
-      <Topbar
-        operators={settings?.operators || []}
-        activeOperator={settings?.activeOperator || loggedInUser.name}
-        onOperatorChange={handleOperatorChange}
-        onLogout={handleLogout}
-        onOpenSettings={allowedViews.includes('settings') ? handleOpenSettings : undefined}
-        onOpenUsers={allowedViews.includes('users') ? handleOpenUsers : undefined}
-      />
+              <Topbar
+          operators={settings?.operators || []}
+          activeOperator={settings?.activeOperator || loggedInUser?.name || ''}
+          onOperatorChange={handleOperatorChange}
+          onLogout={handleLogout}
+          onOpenSettings={allowedViews.includes('settings') ? handleOpenSettings : undefined}
+          onOpenUsers={allowedViews.includes('users') ? handleOpenUsers : undefined}
+          settings={settings}
+          loggedInUser={loggedInUser}
+        />
+
 
       {/* Main App Shell - Only contains Sidebar and Main Content */}
       <div className='app-shell'>
@@ -291,4 +296,7 @@ export const App: FC = () => {
 };
 
 export default App;
+
+
+
 

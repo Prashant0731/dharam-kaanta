@@ -1,7 +1,7 @@
-﻿
 import { FC, useState, useEffect, useRef } from 'react';
 import { Scale, User, LogOut, ChevronDown, Settings, Users } from 'lucide-react';
 import { clsx } from 'clsx';
+import { Settings as SettingsType } from '../types';
 
 
 interface TopbarProps {
@@ -11,9 +11,11 @@ interface TopbarProps {
   onOpenSettings?: () => void;
   onOpenUsers?: () => void;
   operators: string[];
+  settings?: SettingsType | null;
+  loggedInUser?: { name: string; role: string } | null;
 }
 
-export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLogout, onOpenSettings, onOpenUsers, operators }) => {
+export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLogout, onOpenSettings, onOpenUsers, operators, settings, loggedInUser }) => {
   const [clock, setClock] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -52,11 +54,23 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
     setDropdownOpen(false);
   };
 
+  // Display the active operator for creating entries
+  // For admin users, show their name when no specific operator is selected (default "Operator 1")
+  // For operators/viewers, always show the activeOperator
+  const isDefaultOperator = activeOperator === "Operator 1";
+  const displayName = (loggedInUser?.role === "admin" && isDefaultOperator) 
+    ? (loggedInUser.name || activeOperator) 
+    : activeOperator;
+
   return (
     <header className='topbar'>
       <div className='topbar-left'>
         <div className='brand-badge'>
-          <Scale className='w-7 h-7 text-white' />
+          {settings?.logo ? (
+            <img src={settings.logo} alt='Logo' style={{width: 32, height: 32, objectFit: 'contain'}} />
+          ) : (
+            <Scale className='w-7 h-7 text-white' />
+          )}
         </div>
         <div className='brand-text'>
           <h1>Dharam Kaanta</h1>
@@ -76,7 +90,7 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
             aria-haspopup='listbox'
           >
             <User className='w-4 h-4' />
-            <span>{activeOperator}</span>
+            <span>{displayName}</span>
             <ChevronDown className={clsx('w-4 h-4 transition-transform', dropdownOpen && 'rotate-180')} />
           </button>
           
@@ -91,7 +105,7 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
                 onClick={() => handleOperatorSelect(op)}
               >
                 <span>{op}</span>
-                {op === activeOperator && <span className='text-blue-600 font-bold'>\\u2713</span>}
+                {op === activeOperator && <span className='text-blue-600 font-bold'>\u2713</span>}
               </button>
             ))}
             {onOpenSettings && (
@@ -139,4 +153,3 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
     </header>
   );
 };
-

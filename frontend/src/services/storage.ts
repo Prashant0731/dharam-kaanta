@@ -13,18 +13,19 @@ const STORAGE_KEYS = {
 // Get default settings from config
 const config = getConfig();
 const DEFAULT_SETTINGS: Settings = {
-  title: config.appName,
-  subtitle: config.appSubtitle,
-  address: '',
-  gst: '',
-  operators: config.defaultOperators,
-  activeOperator: config.defaultActiveOperator,
-  materials: config.defaultMaterials,
-  parties: config.defaultParties,
-  vehicles: config.defaultVehicles,
-  pin: config.defaultPin,
-  seeded: false,
-};
+    title: config.appName,
+    subtitle: config.appSubtitle,
+    address: '',
+    gst: '',
+    logo: '',
+    operators: config.defaultOperators,
+    activeOperator: config.defaultActiveOperator,
+    materials: config.defaultMaterials,
+    parties: config.defaultParties,
+    vehicles: config.defaultVehicles,
+    pin: config.defaultPin,
+    seeded: false,
+  };
 
 // Default users are now managed by the backend
 const DEFAULT_USERS: User[] = [];

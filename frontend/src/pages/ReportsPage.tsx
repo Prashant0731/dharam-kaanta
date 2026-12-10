@@ -1,5 +1,6 @@
 import { FC, useState, useEffect, useMemo } from 'react';
 import { 
+  Activity,
   Download, 
   Printer, 
   RefreshCw,
@@ -16,7 +17,7 @@ import { Button } from '../components/Button';
 export const ReportsPage: FC = () => {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [activeTab, setActiveTab] = useState<'log' | 'material' | 'overall' | 'vehicle'>('log');
+  const [activeTab, setActiveTab] = useState<'log' | 'material' | 'overall' | 'vehicle' | 'audit'>('log');
   const [filterFrom, setFilterFrom] = useState('');
   const [filterTo, setFilterTo] = useState('');
   const [filterMaterial, setFilterMaterial] = useState('');
@@ -25,6 +26,7 @@ export const ReportsPage: FC = () => {
   const [rowsPerPage] = useState(5); // 5 per page to match reference HTML
   const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const isAdmin = (() => { try { const u = localStorage.getItem('dharam_kaanta_user'); if (u) { const user = JSON.parse(u); return user.role === 'admin'; } } catch {} return false; })();
 
   // Load data from API
   useEffect(() => {
@@ -314,6 +316,17 @@ export const ReportsPage: FC = () => {
             >
               4. Vehicle Round Count
             </Button>
+            {isAdmin && (
+              <Button
+                variant={activeTab === 'audit' ? 'primary' : 'subtle'}
+                size="sm"
+                onClick={() => setActiveTab('audit')}
+                className={clsx('sub-tab-btn', activeTab === 'audit' && 'active')}
+              >
+                <Activity className="w-4 h-4 mr-1" />
+                5. Audit Trail
+              </Button>
+            )}
           </div>
 
           {/* Tab Content */}
@@ -364,7 +377,7 @@ export const ReportsPage: FC = () => {
                         <td>{entry.remark || '-'}</td>
                       </tr>
                     ))
-                  )}
+                  )}  
                 </tbody>
                 <tfoot id="repLogFoot">
                   {totalPages > 1 && (
@@ -555,11 +568,16 @@ export const ReportsPage: FC = () => {
 
                 <div className="slip-photos-title">VEHICLE &amp; WEIGHT PHOTOS</div>
                 <div className="slip-photos-grid">
-                  {[
-                    { label: 'VEHICLE PHOTO', src: showSlipModal.photos?.vehicle },
-                    { label: 'GROSS WEIGHT PHOTO', src: showSlipModal.photos?.gross },
-                    { label: 'TARE WEIGHT PHOTO', src: showSlipModal.photos?.tare },
-                  ].map((photo, i) => (
+                  {[{
+                    label: 'VEHICLE PHOTO',
+                    src: showSlipModal.photos?.vehicle
+                  }, {
+                    label: 'GROSS WEIGHT PHOTO',
+                    src: showSlipModal.photos?.gross
+                  }, {
+                    label: 'TARE WEIGHT PHOTO',
+                    src: showSlipModal.photos?.tare
+                  }].map((photo, i) => (
                     <div key={i} className="slip-photo-frame">
                       <div className="slip-photo-title">{photo.label}</div>
                       <div className="slip-photo-box">

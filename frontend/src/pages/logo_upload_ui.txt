@@ -1,0 +1,20 @@
+            <div>
+              <label style={{fontSize: '13px', fontWeight: '700', display: 'block', marginBottom: '4px'}}>Logo (Printed on Slips)</label>
+              <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                <input type="file" id="setLogo" accept="image/*" hidden onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                      handleBrandingChange('logo', event.target?.result as string);
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }} />
+                <Button type="button" variant="subtle" onClick={() => document.getElementById('setLogo')?.click()}>
+                  <Upload className="w-4 h-4" />
+                  Upload Logo
+                </Button>
+                {branding.logo && <img src={branding.logo} alt="Logo" style={{width:60, height:60, objectFit:'contain', border: '1px solid #cbd5e1', borderRadius: '8px'}} />}
+              </div>
+            </div>
