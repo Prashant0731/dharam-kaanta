@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { Component, ErrorInfo } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
 
 // Error boundary for catching rendering errors
-class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean}> {
+class ErrorBoundary extends Component<{children: React.ReactNode}, {hasError: boolean}> {
   constructor(props: {children: React.ReactNode}) {
     super(props)
     this.state = { hasError: false }
@@ -14,7 +14,7 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
     return { hasError: true }
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Error caught by boundary:', error, errorInfo)
   }
 

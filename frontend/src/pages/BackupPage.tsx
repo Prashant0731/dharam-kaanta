@@ -1,4 +1,4 @@
-﻿import { FC, useState, useEffect } from "react";
+import { FC, useState, useEffect } from "react";
 import { 
   Download, 
   Upload, 
@@ -166,91 +166,89 @@ export const BackupPage: FC = () => {
 
         <div className="panel-body">
           {/* Status Card */}
-          <div className="bg-slate-50 rounded-lg p-4 border border-border-soft mb-6">
-            <h3 className="text-lg font-semibold text-navy-deep mb-3 flex items-center gap-2">
-              <Database className="w-5 h-5" />
+          <div className="status-card">
+            <h3 className="status-title">
+              <Database className="icon" />
               Database Status
             </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-              <div className="bg-white p-3 rounded-lg border border-slate-200">
-                <p className="text-2xl font-bold text-navy-deep">{entriesCount}</p>
-                <p className="text-sm text-slate-500">Total Entries</p>
+            <div className="stats-grid">
+              <div className="stat-card">
+                <p className="stat-value">{entriesCount}</p>
+                <p className="stat-label">Total Entries</p>
               </div>
-              <div className="bg-white p-3 rounded-lg border border-slate-200">
-                <p className="text-2xl font-bold text-green-600">{settings?.operators.length || 0}</p>
-                <p className="text-sm text-slate-500">Operators</p>
+              <div className="stat-card">
+                <p className="stat-value stat-operators">{settings?.operators.length || 0}</p>
+                <p className="stat-label">Operators</p>
               </div>
-              <div className="bg-white p-3 rounded-lg border border-slate-200">
-                <p className="text-2xl font-bold text-blue-600">{settings?.materials.length || 0}</p>
-                <p className="text-sm text-slate-500">Materials</p>
+              <div className="stat-card">
+                <p className="stat-value stat-materials">{settings?.materials.length || 0}</p>
+                <p className="stat-label">Materials</p>
               </div>
-              <div className="bg-white p-3 rounded-lg border border-slate-200">
-                <p className="text-2xl font-bold text-purple-600">{settings?.parties.length || 0}</p>
-                <p className="text-sm text-slate-500">Parties</p>
+              <div className="stat-card">
+                <p className="stat-value stat-parties">{settings?.parties.length || 0}</p>
+                <p className="stat-label">Parties</p>
               </div>
             </div>
           </div>
 
           {/* Export Section */}
-          <div className="bg-slate-50 rounded-lg p-6 border border-border-soft mb-6">
-            <h3 className="text-lg font-semibold text-navy-deep mb-4 flex items-center gap-2">
-              <Download className="w-5 h-5" />
+          <div className="section-card">
+            <h3 className="section-title">
+              <Download className="icon" />
               Export Data
             </h3>
-            <p className="text-slate-600 mb-4">Download a complete backup of all data including entries, settings, and users.</p>
-            <div className="flex flex-wrap gap-3">
-              <Button onClick={handleDownloadBackup} className="px-6 py-3">
-                <Download className="w-5 h-5 mr-2" />
+            <p className="section-desc">Download a complete backup of all data including entries, settings, and users.</p>
+            <div className="button-group">
+              <Button onClick={handleDownloadBackup} className="btn-primary-custom">
+                <Download className="icon-sm" />
                 Download Full JSON Backup
               </Button>
-              <Button variant="subtle" onClick={handleExportCSV} className="px-6 py-3">
-                <FileText className="w-5 h-5 mr-2" />
+              <Button variant="subtle" onClick={handleExportCSV} className="btn-subtle-custom">
+                <FileText className="icon-sm" />
                 Export Entries as CSV
               </Button>
             </div>
-            <p className="text-xs text-slate-500 mt-3">
+            <p className="section-note">
               JSON backup includes: all weighment entries, company settings, user accounts, and operator lists.
               CSV export includes only weighment entries in spreadsheet format.
             </p>
           </div>
 
           {/* Import/Restore Section */}
-          <div className="bg-slate-50 rounded-lg p-6 border border-border-soft mb-6">
-            <h3 className="text-lg font-semibold text-navy-deep mb-4 flex items-center gap-2">
-              <Upload className="w-5 h-5" />
+          <div className="section-card">
+            <h3 className="section-title">
+              <Upload className="icon" />
               Restore from Backup
             </h3>
-            <p className="text-slate-600 mb-4">Upload a previously downloaded JSON backup file to restore your data.</p>
+            <p className="section-desc">Upload a previously downloaded JSON backup file to restore your data.</p>
             
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-navy-deep mb-2">Restore Mode</label>
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg cursor-pointer">
+            <div className="restore-mode">
+              <label className="radio-label">Restore Mode</label>
+              <div className="radio-options">
+                <label className="radio-option">
                   <input
                     type="radio"
                     name="restoreMode"
                     value="merge"
                     checked={restoreMode === "merge"}
                     onChange={() => setRestoreMode("merge")}
-                    className="text-blue-600"
                   />
                   <div>
-                    <p className="font-medium text-navy-deep">Merge (Add New Entries)</p>
-                    <p className="text-sm text-slate-500">Keeps existing data, adds only new entries from backup. Safe option.</p>
+                    <p className="radio-title">Merge (Add New Entries)</p>
+                    <p className="radio-desc">Keeps existing data, adds only new entries from backup. Safe option.</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg cursor-pointer">
+                <label className="radio-option">
                   <input
                     type="radio"
                     name="restoreMode"
                     value="replace"
                     checked={restoreMode === "replace"}
                     onChange={() => setRestoreMode("replace")}
-                    className="text-blue-600"
                   />
                   <div>
-                    <p className="font-medium text-navy-deep">Replace All (Overwrite)</p>
-                    <p className="text-sm text-slate-500 text-red-600">Deletes all current data and replaces with backup. Cannot be undone!</p>
+                    <p className="radio-title">Replace All (Overwrite)</p>
+                    <p className="radio-desc radio-warning">Deletes all current data and replaces with backup. Cannot be undone!</p>
                   </div>
                 </label>
               </div>
@@ -259,28 +257,27 @@ export const BackupPage: FC = () => {
             <input
               type="file"
               accept=".json"
-              className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 mb-3"
+              className="file-input"
               onChange={handleRestoreBackup}
             />
-            <p className="text-xs text-slate-500">Select a JSON backup file to restore.</p>
+            <p className="file-hint">Select a JSON backup file to restore.</p>
           </div>
 
           {/* Danger Zone */}
-          <div className="bg-red-50 rounded-lg p-6 border border-red-200">
-            <h3 className="text-lg font-semibold text-red-700 mb-3 flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5" />
+          <div className="danger-zone">
+            <h3 className="danger-title">
+              <AlertTriangle className="icon" />
               Danger Zone
             </h3>
-            <p className="text-red-600 mb-4">The following actions are irreversible. Please use with extreme caution.</p>
+            <p className="danger-desc">The following actions are irreversible. Please use with extreme caution.</p>
             
-            <div className="flex flex-wrap gap-3">
+            <div className="button-group">
               <Button 
                 variant="danger" 
                 onClick={handleClearAllData}
-                style={{ background: "var(--red-delete)" }}
-                className="px-6 py-3"
+                className="btn-danger-custom"
               >
-                <Trash2 className="w-5 h-5 mr-2" />
+                <Trash2 className="icon-sm" />
                 Clear All Weighment Entries
               </Button>
               
@@ -293,10 +290,9 @@ export const BackupPage: FC = () => {
                     window.location.reload();
                   }
                 }}
-                style={{ background: "#991b1b" }}
-                className="px-6 py-3"
+                className="btn-factory-custom"
               >
-                <RotateCcw className="w-5 h-5 mr-2" />
+                <RotateCcw className="icon-sm" />
                 Factory Reset (Clear Everything)
               </Button>
             </div>
@@ -311,12 +307,11 @@ export const BackupPage: FC = () => {
         title="Clear All Data (Step 1/2)"
         size="sm"
       >
-        <p className="text-slate-600">This will permanently delete ALL saved weighment entries and photos. Continue?</p>
-        <div className="flex justify-end gap-3 mt-6">
+        <p className="modal-text">This will permanently delete ALL saved weighment entries and photos. Continue?</p>
+        <div className="modal-actions">
           <Button variant="subtle" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
           <Button 
             variant="danger" 
-            style={{ background: "var(--red-delete)" }}
             onClick={confirmClearStep1}
           >
             Continue
@@ -331,12 +326,11 @@ export const BackupPage: FC = () => {
         title="Final Confirmation (Step 2/2)"
         size="sm"
       >
-        <p className="text-slate-600">Are you 100% sure? This cannot be undone. All weighment entries and photos will be permanently deleted.</p>
-        <div className="flex justify-end gap-3 mt-6">
+        <p className="modal-text">Are you 100% sure? This cannot be undone. All weighment entries and photos will be permanently deleted.</p>
+        <div className="modal-actions">
           <Button variant="subtle" onClick={() => setShowClearConfirm2(false)}>Cancel</Button>
           <Button 
             variant="danger" 
-            style={{ background: "var(--red-delete)" }}
             onClick={confirmClearStep2}
           >
             Yes, Delete Everything
@@ -346,3 +340,5 @@ export const BackupPage: FC = () => {
     </div>
   );
 };
+
+export default BackupPage;
