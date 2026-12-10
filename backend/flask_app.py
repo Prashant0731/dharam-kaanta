@@ -8,6 +8,9 @@ import sqlite3
 from datetime import datetime, date
 from io import BytesIO
 
+# Import config
+from config import config
+
 # PostgreSQL support
 try:
     import psycopg2
