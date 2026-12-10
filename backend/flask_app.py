@@ -952,11 +952,3 @@ if __name__ == "__main__":
 
 
 
-
-.Replace(
-   'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')', 
-   'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')',
-   'DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')',
-   'DEFAULT_VIEWER_PIN: str = os.getenv('DEFAULT_VIEWER_PIN', '1234')',
-   'DEFAULT_VIEWER_ROLE: str = os.getenv('DEFAULT_VIEWER_ROLE', 'viewer')'
-)
