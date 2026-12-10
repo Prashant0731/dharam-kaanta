@@ -128,7 +128,6 @@ def init_db():
             cursor.execute("ALTER TABLE entries ADD COLUMN tare_photo TEXT")
         except sqlite3.OperationalError:
             pass  # Column already exists
-    
     # Create users table (for both PostgreSQL and SQLite)
     if DB_TYPE == "postgres":
         cursor.execute("""
@@ -152,13 +151,29 @@ def init_db():
                 updated_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
         """)
-        
-        # Add default users if table is empty
-        cursor.execute("SELECT COUNT(*) as cnt FROM users")
-        if cursor.fetchone()["cnt"] == 0:
-            import uuid
-            from datetime import datetime
-            now = datetime.now().isoformat()
+
+    # Add default users if table is empty (for both PostgreSQL and SQLite)
+    # Use a common query to check if users table is empty
+    placeholder = get_placeholder()
+    cursor.execute(f"SELECT COUNT(*) as cnt FROM users")
+    if cursor.fetchone()["cnt"] == 0:
+        import uuid
+        from datetime import datetime
+        now = datetime.now().isoformat()
+        if DB_TYPE == "postgres":
+            cursor.execute(f"""
+                INSERT INTO users (id, name, role, pin, created_at, updated_at)
+                VALUES ({placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder})
+            """, (str(uuid.uuid4()), config.DEFAULT_OPERATOR_NAME, config.DEFAULT_OPERATOR_ROLE, config.DEFAULT_OPERATOR_PIN, now, now))
+            cursor.execute(f"""
+                INSERT INTO users (id, name, role, pin, created_at, updated_at)
+                VALUES ({placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder})
+            """, (str(uuid.uuid4()), config.DEFAULT_ADMIN_NAME, config.DEFAULT_ADMIN_ROLE, config.DEFAULT_ADMIN_PIN, now, now))
+            cursor.execute(f"""
+                INSERT INTO users (id, name, role, pin, created_at, updated_at)
+                VALUES ({placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder}, {placeholder})
+            """, (str(uuid.uuid4()), config.DEFAULT_VIEWER_NAME, config.DEFAULT_VIEWER_ROLE, config.DEFAULT_VIEWER_PIN, now, now))
+        else:
             cursor.execute("""
                 INSERT INTO users (id, name, role, pin, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -931,7 +946,10 @@ if __name__ == "__main__":
 
 
 
-.Replace('DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')', 'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')
-    DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')
-    DEFAULT_VIEWER_PIN: str = os.getenv('DEFAULT_VIEWER_PIN', '1234')
-    DEFAULT_VIEWER_ROLE: str = os.getenv('DEFAULT_VIEWER_ROLE', 'viewer')')
+.Replace(
+   'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')', 
+   'DEFAULT_ADMIN_ROLE: str = os.getenv('DEFAULT_ADMIN_ROLE', 'admin')',
+   'DEFAULT_VIEWER_NAME: str = os.getenv('DEFAULT_VIEWER_NAME', 'Viewer')',
+   'DEFAULT_VIEWER_PIN: str = os.getenv('DEFAULT_VIEWER_PIN', '1234')',
+   'DEFAULT_VIEWER_ROLE: str = os.getenv('DEFAULT_VIEWER_ROLE', 'viewer')'
+)
