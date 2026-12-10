@@ -162,11 +162,11 @@ def init_db():
             cursor.execute("""
                 INSERT INTO users (id, name, role, pin, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-            """, (str(uuid.uuid4()), "Operator 1", "operator", "1234", now, now))
+            """, (str(uuid.uuid4()), config.DEFAULT_OPERATOR_NAME, config.DEFAULT_OPERATOR_ROLE, config.DEFAULT_OPERATOR_PIN, now, now))
             cursor.execute("""
                 INSERT INTO users (id, name, role, pin, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-            """, (str(uuid.uuid4()), "Admin", "admin", "admin123", now, now))
+            """, (str(uuid.uuid4()), config.DEFAULT_ADMIN_NAME, config.DEFAULT_ADMIN_ROLE, config.DEFAULT_ADMIN_PIN, now, now))
 
     conn.commit()
     conn.close()
@@ -205,7 +205,7 @@ def row_to_dict(row):
     return {
         "id": d.get("id"),
         "sno": d.get("sno"),
-        "tyreType": d.get("tyre_type") or d.get("tyreType") or "Radial",
+        "tyreType": d.get("tyre_type") or d.get("tyreType") or config.DEFAULT_TYRE_TYPE,
         "vehicle": d.get("vehicle"),
         "tare": d.get("tare"),
         "gross": d.get("gross"),
@@ -263,11 +263,38 @@ def get_next_sno():
 # ... rest of the file remains the same
 @app.route("/")
 def root():
-    return jsonify({"name": "Dharam Kaanta API", "version": "1.0.0", "docs": "/docs"})
+    return jsonify({"name": config.APP_NAME, "version": "1.0.0", "docs": "/docs"})
 
 @app.route("/health")
 def health():
     return jsonify({"status": "ok", "db_type": DB_TYPE})
+
+# Login endpoint for role-based authentication
+@app.route("/api/v1/login", methods=["POST"])
+def login():
+    data = request.get_json()
+    name = data.get("name")
+    pin = data.get("pin")
+    
+    if not name or not pin:
+        return jsonify({"error": "Name and PIN are required"}), 400
+    
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    ph = get_placeholder()
+    cursor.execute("SELECT * FROM users WHERE name = " + ph + " AND pin = " + ph, (name, pin))
+    row = cursor.fetchone()
+    conn.close()
+    
+    if not row:
+        return jsonify({"error": "Invalid credentials"}), 401
+    
+    user = user_to_dict(row)
+    return jsonify({
+        "user": user,
+        "message": "Login successful"
+    }), 200
 
 @app.route("/api/v1/entries", methods=["GET"])
 def get_entries():
@@ -332,7 +359,7 @@ def create_entry():
         "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, saved, created_at, updated_at) "
         "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
     )
-    cursor.execute(query, (entry_id, sno, data.get("tyre_type", "Radial"), data.get("vehicle"), data.get("tare"), data.get("gross"),
+    cursor.execute(query, (entry_id, sno, data.get("tyre_type", config.DEFAULT_TYRE_TYPE), data.get("vehicle"), data.get("tare"), data.get("gross"),
           net, money, data.get("vehiclePhoto"), data.get("grossPhoto"), data.get("tarePhoto"), False, now, now))
     conn.commit()
     
@@ -415,7 +442,7 @@ def bulk_create():
         # Use provided sno or auto-generate
         entry_sno = entry.get("sno") or next_sno
         next_sno += 1
-        cursor.execute(query, (entry_id, entry_sno, entry.get("tyre_type", "Radial"), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
+        cursor.execute(query, (entry_id, entry_sno, entry.get("tyre_type", config.DEFAULT_TYRE_TYPE), entry.get("vehicle"), entry.get("tare"), entry.get("gross"),
               net, money, entry.get("vehiclePhoto"), entry.get("grossPhoto"), entry.get("tarePhoto"), False, now, now))
         created_ids.append(entry_id)
     conn.commit()
@@ -692,7 +719,7 @@ def export_pdf(entries, filename):
     class PDF(FPDF):
         def header(self):
             self.set_font('Helvetica', 'B', 16)
-            self.cell(0, 10, 'Dharam Kaanta - Weighbridge Entries', 0, 1, 'C')
+            self.cell(0, 10, config.EXPORT_APP_NAME + ' - ' + config.EXPORT_SUBTITLE, 0, 1, 'C')
             self.set_font('Helvetica', '', 8)
             self.cell(0, 5, f'Generated: {datetime.now().strftime("%d-%m-%Y %H:%M")}', 0, 1, 'C')
             self.cell(0, 5, f'Total Entries: {len(entries)}', 0, 1, 'C')
@@ -756,7 +783,7 @@ def export_word(entries, filename):
         section.page_width = Inches(11.69)
         section.page_height = Inches(8.27)
     
-    title = doc.add_heading('Dharam Kaanta - Weighbridge Entries', 0)
+    title = doc.add_heading(config.EXPORT_APP_NAME + ' - ' + config.EXPORT_SUBTITLE, 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     
     sub = doc.add_paragraph()
@@ -893,4 +920,10 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))
     print(f"Starting Dharam Kaanta API on http://localhost:{port} (DB: {DB_TYPE})")
     app.run(host="0.0.0.0", port=port, debug=True)
+
+
+
+
+
+
 
