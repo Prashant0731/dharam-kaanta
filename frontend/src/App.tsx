@@ -1,6 +1,7 @@
 import { FC, useState, useEffect, useCallback } from 'react';
 import { ViewName, ToastMessage } from './types';
 import { getSettings, initializeStorage, isPinLocked, setPinLocked } from './services/storage';
+import { usersApi } from './services/api';
 import { unlockSystem } from './services/pinLock';
 import { Topbar } from './components/Topbar';
 import { Sidebar } from './components/Sidebar';
@@ -49,6 +50,20 @@ export const App: FC = () => {
       const s = getSettings();
       setSettings(s);
       
+      // Sync users from backend to localStorage settings.operators
+      try {
+        const backendUsers = await usersApi.getAll();
+        if (backendUsers && backendUsers.length > 0) {
+          const operatorNames = backendUsers.map(u => u.name);
+          // Update settings with backend user names
+          const updatedSettings = { ...s, operators: operatorNames };
+          localStorage.setItem('dharam_kaanta_settings', JSON.stringify(updatedSettings));
+          setSettings(updatedSettings);
+        }
+      } catch (err) {
+        console.warn('Failed to sync users from backend:', err);
+      }
+
       // Check if PIN lock is enabled and system is locked
       if (isPinLocked()) {
         setShowPinModal(true);
