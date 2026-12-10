@@ -1,6 +1,7 @@
 ﻿
 import { FC, useState } from 'react';
-import { User, Shield, Eye, EyeOff, Settings } from 'lucide-react';
+import { User, Shield, Eye, Settings } from 'lucide-react';
+import { Delete } from 'lucide-react';
 import { UserRole } from '../types';
 import { authApi } from '../services/api';
 
@@ -16,7 +17,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
 
   // Pre-fill PIN based on role for convenience (demo purposes)
   const rolePins: Record<UserRole, string> = {
-    admin: 'admin123',
+    admin: '1234',
     operator: '1234',
     viewer: '1234',
   };
@@ -156,7 +157,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 aria-label='Backspace'
                 disabled={isLoading || pin.length === 0}
               >
-                <EyeOff className='w-5 h-5' />
+                <Delete className='w-5 h-5' />
               </button>
             </div>
 
@@ -173,7 +174,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
             <div className='login-hint'>
               <p>Demo PINs:</p>
               <ul>
-                <li>Admin: <strong>admin123</strong></li>
+                <li>Admin: <strong>1234</strong></li>
                 <li>Operator: <strong>1234</strong></li>
                 <li>Viewer: <strong>1234</strong></li>
               </ul>
