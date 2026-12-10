@@ -1,5 +1,6 @@
 import { Entry, Settings, User, ViewName } from '../types';
 import { generateDemoEntries } from './canvasImage';
+import { getConfig } from '../config';
 
 const STORAGE_KEYS = {
   ENTRIES: 'dharam_kaanta_entries',
@@ -9,24 +10,24 @@ const STORAGE_KEYS = {
   PIN_LOCKED: 'dharam_kaanta_pin_locked',
 } as const;
 
+// Get default settings from config
+const config = getConfig();
 const DEFAULT_SETTINGS: Settings = {
-  title: 'Dharam Kaanta',
-  subtitle: 'Weighbridge Management System',
+  title: config.appName,
+  subtitle: config.appSubtitle,
   address: '',
   gst: '',
-  operators: ['Operator 1', 'Operator 2'],
-  activeOperator: 'Operator 1',
-  materials: ['Sand', 'Gravel (20mm)', 'Stone Dust', 'Cement (OPC 53)', 'M-Sand'],
-  parties: ['Shree Ram Traders', 'Mahadev Construction', 'Jai Bhole Cement', 'Sai Stone Crusher', 'Om Sai Traders'],
-  vehicles: ['MH-12-AB-1234', 'MH-12-CD-5678', 'MH-14-EF-9012', 'MH-12-GH-3456', 'MH-12-IJ-7890'],
-  pin: '1234',
+  operators: config.defaultOperators,
+  activeOperator: config.defaultActiveOperator,
+  materials: config.defaultMaterials,
+  parties: config.defaultParties,
+  vehicles: config.defaultVehicles,
+  pin: config.defaultPin,
   seeded: false,
 };
 
-const DEFAULT_USERS: User[] = [
-  { id: '1', name: 'Operator 1', role: 'operator' },
-  { id: '2', name: 'Admin', role: 'admin' },
-];
+// Default users are now managed by the backend
+const DEFAULT_USERS: User[] = [];
 
 function getNextEntryId(): number {
   const entries = getEntries();
@@ -248,3 +249,4 @@ export function importAllData(data: { entries: Entry[]; settings: Settings; user
     saveUsers([...existingUsers, ...newUsers]);
   }
 }
+
