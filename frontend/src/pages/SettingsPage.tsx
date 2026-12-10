@@ -34,10 +34,9 @@ export const SettingsPage: FC = () => {
       const updatedSettings = { ...currentSettings, operators: operatorNames };
       localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updatedSettings));
       setSettingsState(updatedSettings);
-      // Dispatch storage event to notify other components (like Topbar)
-      window.dispatchEvent(new StorageEvent("storage", {
-        key: "dharam_kaanta_settings",
-        newValue: JSON.stringify(updatedSettings),
+      // Notify other components of settings change via custom event
+      window.dispatchEvent(new CustomEvent("dharam-kaanta-settings-updated", {
+        detail: updatedSettings
       }));
     } catch (err) {
       console.warn("Failed to sync users to settings:", err);
@@ -75,8 +74,18 @@ export const SettingsPage: FC = () => {
         }
       }
     };
+    // Also listen for our custom event
+    const handleCustomEvent = (e: CustomEvent) => {
+      const newSettings = e.detail;
+      setSettingsState(newSettings);
+      setBranding({ title: newSettings.title, subtitle: newSettings.subtitle, address: newSettings.address, gst: newSettings.gst });
+    };
     window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
+    window.addEventListener("dharam-kaanta-settings-updated", handleCustomEvent as EventListener);
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("dharam-kaanta-settings-updated", handleCustomEvent as EventListener);
+    };
   }, []);
 
   const handleBrandingChange = (field: string, value: string) => {

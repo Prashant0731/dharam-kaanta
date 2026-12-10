@@ -1,7 +1,7 @@
 import { FC, useState, useEffect, useRef } from 'react';
 import { Scale, User, LogOut, ChevronDown, Settings, Users } from 'lucide-react';
 import { clsx } from 'clsx';
-import { getSettings } from '../services/storage';
+
 
 interface TopbarProps {
   activeOperator: string;
@@ -9,13 +9,13 @@ interface TopbarProps {
   onLogout: () => void;
   onOpenSettings?: () => void;
   onOpenUsers?: () => void;
+  operators: string[];
 }
 
-export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLogout, onOpenSettings, onOpenUsers }) => {
+export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLogout, onOpenSettings, onOpenUsers, operators }) => {
   const [clock, setClock] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const operators = getSettings().operators;
 
   // Update live clock every second
   useEffect(() => {
@@ -129,3 +129,6 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
     </header>
   );
 };
+
+
+

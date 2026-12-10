@@ -86,8 +86,17 @@ export const App: FC = () => {
         }
       }
     };
+    // Also listen for custom event from SettingsPage (same tab)
+    const handleCustomEvent = (e: CustomEvent) => {
+      const newSettings = e.detail;
+      setSettings(newSettings);
+    };
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('dharam-kaanta-settings-updated', handleCustomEvent as EventListener);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('dharam-kaanta-settings-updated', handleCustomEvent as EventListener);
+    };
   }, []);
 
   // Handle navigation events from other components
@@ -212,6 +221,7 @@ export const App: FC = () => {
 
       {/* Topbar - Outside app-shell per reference HTML */}
       <Topbar
+        operators={settings?.operators || []}
         activeOperator={settings?.activeOperator || 'Operator 1'}
         onOperatorChange={handleOperatorChange}
         onLogout={handleLogout}
@@ -249,3 +259,6 @@ export const App: FC = () => {
 };
 
 export default App;
+
+
+
