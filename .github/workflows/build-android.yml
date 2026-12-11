@@ -30,10 +30,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       
-      - name: Install Gradle
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
       
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.5
@@ -42,13 +42,13 @@ jobs:
         run: chmod +x gradlew
       
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
       
       - name: Build Release APK
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --stacktrace
       
       - name: Run Unit Tests
-        run: ./gradlew test
+        run: ./gradlew test --stacktrace
       
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -85,10 +85,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       
-      - name: Install Gradle
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gradle
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
       
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.5
@@ -97,10 +97,10 @@ jobs:
         run: chmod +x gradlew
       
       - name: Build Release APK
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --stacktrace
       
       - name: Build Release AAB
-        run: ./gradlew bundleRelease
+        run: ./gradlew bundleRelease --stacktrace
       
       - name: Create Release
         uses: softprops/action-gh-release@v1
