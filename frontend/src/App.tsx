@@ -69,7 +69,7 @@ export const App: FC = () => {
       try {
         const backendUsers = await usersApi.getAll();
         if (backendUsers && backendUsers.length > 0) {
-          const operatorNames = backendUsers.map(u => u.name);
+            const operatorNames = backendUsers.map((u: User) => u.name);
           // Update settings with backend user names
           const updatedSettings = { ...s, operators: operatorNames };
           localStorage.setItem('dharam_kaanta_settings', JSON.stringify(updatedSettings));
