@@ -55,7 +55,7 @@ export const LightboxModal: FC<LightboxModalProps> = ({
         </div>
 
         <div className="lightbox-grid">
-          {photos.map((photo, index) => (
+          {photos.filter(p => p.src).map((photo, index) => (
             <div key={index} className="lightbox-card">
               <div className="lightbox-card-label">{photo.label}</div>
               <img

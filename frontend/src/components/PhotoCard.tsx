@@ -143,7 +143,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
       </div>
 
       {/* Photo Preview - compact height for better visibility of action buttons */}
-      <div className='relative h-16 bg-slate-50 flex items-center justify-center overflow-hidden p-1 min-h-[70px]'>
+      <div className='relative h-[70px] bg-slate-50 flex items-center justify-center overflow-hidden p-1'>
         {preview ? ( 
           <>  
             <img 

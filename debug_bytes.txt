@@ -1,0 +1,2 @@
+Photo Preview - compact height for better visibility of action buttons */}
+      <div className='relative h-16 bg-slate-50 flex items-center justify-center overflow-hidden p-1 min

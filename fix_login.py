@@ -1,167 +1,42 @@
-﻿# -*- coding: utf-8 -*-
-import re
-
-# Fix LoginPage.tsx - UI improvements
-with open(r'C:\Users\prash\Desktop\NITIN\TL\frontend\src\components\LoginPage.tsx', 'r', encoding='utf-8') as f:
+﻿with open(r"C:\Users\prash\Desktop\NITIN\TL\frontend\src\components\LoginPage.tsx", "r", encoding="utf-8") as f:
     content = f.read()
 
-# 1. Combine title and subtitle into single line
-old_brand = '''          {/* Brand Header */}
-          <div className='login-brand'>
-            <div className='login-logo'>
-              <Settings className='w-10 h-10 text-white' />
-            </div>
-            <h1 className='login-title'>Dharam Kaanta</h1>
-            <p className='login-subtitle'>Weighbridge Management System</p>
-          </div>'''
+# Find the pin-keypad style and make it more compact
+old = "style={{ gap: '8px', marginBottom: '16px' }}"
+new = "style={{ gap: '6px', marginBottom: '12px' }}"
+content = content.replace(old, new)
 
-new_brand = '''          {/* Brand Header */}
-          <div className='login-brand'>
-            <div className='login-logo'>
-              <Settings className='w-10 h-10 text-white' />
-            </div>
-            <h1 className='login-title'>Dharam Kaanta - Weighbridge Management System</h1>
-          </div>'''
+# Also reduce the pin-display gap
+old2 = "gap: 8px"
+new2 = "gap: 6px"
+content = content.replace(old2, new2)
 
-content = content.replace(old_brand, new_brand)
+# Reduce pin-dot size
+old3 = "width: 36px;\n    height: 36px;"
+new3 = "width: 28px;\n    height: 28px;"
+content = content.replace(old3, new3)
 
-# 2. Fix role tabs to be smaller
-old_role_tabs = '''            <div className='role-tabs' role='tablist'>
-              {(['admin', 'operator', 'viewer'] as UserRole[]).map((role) => (
-                <button
-                  key={role}
-                  role='tab'
-                  aria-selected={selectedRole === role}
-                  className={'role-tab ' + (selectedRole === role ? 'active' : '')}
-                  onClick={() => handleRoleChange(role)}
-                >
-                  <span className='role-icon'>
-                    {role === 'admin' && <Shield className='w-5 h-5' />}
-                    {role === 'operator' && <User className='w-5 h-5' />}
-                    {role === 'viewer' && <Eye className='w-5 h-5' />}
-                  </span>
-                  <span className='role-name'>{role.charAt(0).toUpperCase() + role.slice(1)}</span>
-                  <span className='role-desc'>
-                    {role === 'admin' && 'Full Access'}
-                    {role === 'operator' && 'Edit Entries'}
-                    {role === 'viewer' && 'View Only'}
-                  </span>
-                </button>
-              ))}
-            </div>'''
+# Reduce pin-key size and minHeight
+old4 = "style={{ fontSize: '20px', minHeight: '52px' }}"
+new4 = "style={{ fontSize: '18px', minHeight: '44px' }}"
+content = content.replace(old4, new4)
 
-new_role_tabs = '''            <div className='role-tabs' role='tablist'>
-              {(['admin', 'operator', 'viewer'] as UserRole[]).map((role) => (
-                <button
-                  key={role}
-                  role='tab'
-                  aria-selected={selectedRole === role}
-                  className={'role-tab ' + (selectedRole === role ? 'active' : '')}
-                  onClick={() => handleRoleChange(role)}
-                >
-                  <span className='role-icon'>
-                    {role === 'admin' && <Shield className='w-4 h-4' />}
-                    {role === 'operator' && <User className='w-4 h-4' />}
-                    {role === 'viewer' && <Eye className='w-4 h-4' />}
-                  </span>
-                  <span className='role-name'>{role.charAt(0).toUpperCase() + role.slice(1)}</span>
-                  <span className='role-desc'>
-                    {role === 'admin' && 'Full Access'}
-                    {role === 'operator' && 'Edit Entries'}
-                    {role === 'viewer' && 'View Only'}
-                  </span>
-                </button>
-              ))}
-            </div>'''
+# Reduce pin-key-zero and pin-key-backspace minHeight
+content = content.replace(
+    "className='pin-key pin-key-zero'\n                role='gridcell'\n                disabled={isLoading}\n                style={{ fontSize: '20px', minHeight: '52px' }}",
+    "className='pin-key pin-key-zero'\n                role='gridcell'\n                disabled={isLoading}\n                style={{ fontSize: '18px', minHeight: '44px' }}"
+)
+content = content.replace(
+    "className='pin-key pin-key-backspace'\n                role='gridcell'\n                aria-label='Backspace'\n                disabled={isLoading or pin.length === 0}\n                style={{ fontSize: '20px', minHeight: '52px' }}",
+    "className='pin-key pin-key-backspace'\n                role='gridcell'\n                aria-label='Backspace'\n                disabled={isLoading or pin.length === 0}\n                style={{ fontSize: '18px', minHeight: '44px' }}"
+)
 
-content = content.replace(old_role_tabs, new_role_tabs)
+# Reduce login button padding
+old6 = "style={{ padding: '10px 16px', fontSize: '14px' }}"
+new6 = "style={{ padding: '8px 12px', fontSize: '13px' }}"
+content = content.replace(old6, new6)
 
-# 3. Fix PIN keypad buttons to be smaller
-old_keypad = '''            <div className='pin-keypad' role='grid' aria-label='PIN keypad'>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                <button
-                  key={num}
-                  onClick={() => handleKeyPress(num)}
-                  className='pin-key'
-                  role='gridcell'
-                  disabled={isLoading}
-                >
-                  {num}
-                </button>
-              ))}
-              <button
-                onClick={() => handleKeyPress('0')}
-                className='pin-key pin-key-zero'
-                role='gridcell'
-                disabled={isLoading}
-              >
-                0
-              </button>
-              <button
-                onClick={() => handleKeyPress('backspace')}
-                className='pin-key pin-key-backspace'
-                role='gridcell'
-                aria-label='Backspace'
-                disabled={isLoading || pin.length === 0}
-              >
-                <Delete className='w-5 h-5' />
-              </button>
-            </div>'''
-
-new_keypad = '''            <div className='pin-keypad' role='grid' aria-label='PIN keypad'>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                <button
-                  key={num}
-                  onClick={() => handleKeyPress(num)}
-                  className='pin-key'
-                  role='gridcell'
-                  disabled={isLoading}
-                >
-                  {num}
-                </button>
-              ))}
-              <button
-                onClick={() => handleKeyPress('0')}
-                className='pin-key pin-key-zero'
-                role='gridcell'
-                disabled={isLoading}
-              >
-                0
-              </button>
-              <button
-                onClick={() => handleKeyPress('backspace')}
-                className='pin-key pin-key-backspace'
-                role='gridcell'
-                aria-label='Backspace'
-                disabled={isLoading || pin.length === 0}
-              >
-                <Delete className='w-4 h-4' />
-              </button>
-            </div>'''
-
-content = content.replace(old_keypad, new_keypad)
-
-# 4. Make the login button smaller
-old_login_btn = '''            <button
-              onClick={handleLogin}
-              disabled={isLoading || pin.length !== 4}
-              className='login-btn'
-            >
-              {isLoading ? 'Logging in...' : 'Unlock System'}
-            </button>'''
-
-new_login_btn = '''            <button
-              onClick={handleLogin}
-              disabled={isLoading || pin.length !== 4}
-              className='login-btn'
-              style={{ padding: '10px 20px', fontSize: '14px' }}
-            >
-              {isLoading ? 'Logging in...' : 'Unlock System'}
-            </button>'''
-
-content = content.replace(old_login_btn, new_login_btn)
-
-with open(r'C:\Users\prash\Desktop\NITIN\TL\frontend\src\components\LoginPage.tsx', 'w', encoding='utf-8') as f:
+with open(r"C:\Users\prash\Desktop\NITIN\TL\frontend\src\components\LoginPage.tsx", "w", encoding="utf-8") as f:
     f.write(content)
 
-print('LoginPage.tsx fixed')
+print("Done!")

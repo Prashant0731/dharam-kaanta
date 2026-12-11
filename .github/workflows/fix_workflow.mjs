@@ -1,0 +1,1 @@
+﻿import fs from "fs"; let c = fs.readFileSync("C:/Users/prash/Desktop/NITIN/TL/.github/workflows/build-android.yml", "utf8"); c = c.replace("if: ${{ startsWith(github.ref, 'refs/tags/v' ) }}", "if: startsWith(github.ref, 'refs/tags/v')"); fs.writeFileSync("C:/Users/prash/Desktop/NITIN/TL/.github/workflows/build-android.yml", c); console.log("Done");

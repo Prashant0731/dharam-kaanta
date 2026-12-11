@@ -213,13 +213,13 @@ export const WorkingPage: FC = () => {
     updateInvoiceBadge();
   }, [formData.operator, updateInvoiceBadge]);
 
-  // Build all photos array for lightbox
+  // Build all photos array for lightbox (keep all 3 positions for correct photoIndex)
   const allPhotos = useMemo(
     () => [
       { label: 'Vehicle Photo', src: photos.vehicle },
       { label: 'Gross Weight Photo', src: photos.gross },
       { label: 'Tare Weight Photo', src: photos.tare },
-    ].filter((p) => p.src),
+    ],
     [photos]
   );
 

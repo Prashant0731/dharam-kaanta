@@ -1,6 +1,5 @@
-﻿import { FC, useState } from 'react';
-import { User, Shield, Eye, Settings, Download } from 'lucide-react';
-import { Delete } from 'lucide-react';
+import { FC, useState } from 'react';
+import { User, Shield, Eye, Settings, Download, ArrowLeft } from 'lucide-react';
 import { UserRole } from '../types';
 import { authApi } from '../services/api';
 
@@ -87,7 +86,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
             <div className="login-logo">
               <Settings className="w-10 h-10 text-white" />
             </div>
-            <h1 className="login-title" style={{ display: "inline-flex", alignItems: "center", marginLeft: "10px", whiteSpace: "nowrap", fontSize: "16px" }}>Dharam Kaanta - Weighbridge Management System</h1>
+            <h1 className="login-title" >Dharam Kaanta - Weighbridge Management System</h1>
           </div>
 
           {/* Role Selection */}
@@ -140,7 +139,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                   className="pin-key"
                   role="gridcell"
                   disabled={isLoading}
-                  style={{ fontSize: "12px", minHeight: "28px" }}
+                  style={{}}
                 >
                   {num}
                 </button>
@@ -150,7 +149,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 className="pin-key pin-key-zero"
                 role="gridcell"
                 disabled={isLoading}
-                style={{ fontSize: "12px", minHeight: "28px", gridColumn: "span 2" }}
+                style={{ gridColumn: "span 2" }}
               >
                 0
               </button>
@@ -160,9 +159,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 role="gridcell"
                 aria-label="Backspace"
                 disabled={isLoading || pin.length === 0}
-                style={{ fontSize: "12px", minHeight: "28px", gridColumn: "span 1" }}
+                style={{ gridColumn: "span 1" }}
               >
-                <Delete className="w-4 h-4" />
+                  <ArrowLeft className="w-4 h-4" />
               </button>
             </div>
 
@@ -170,7 +169,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
               onClick={handleLogin}
               disabled={isLoading || pin.length !== 4}
               className="login-btn"
-              style={{ padding: "4px 8px", fontSize: "11px", minHeight: "36px" }}
+              style={{}}
             >
               {isLoading ? "Logging in..." : "Unlock System"}
             </button>

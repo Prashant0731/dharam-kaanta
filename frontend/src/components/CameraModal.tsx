@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
+import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import { X, Camera, RotateCcw, Check } from 'lucide-react';
 
 interface CameraModalProps {
@@ -147,7 +147,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
     };
 
-    const takePhoto = () => {
+        const takePhoto = () => {
       if (!videoRef.current || !canvasRef.current) return;
       
       const video = videoRef.current;
@@ -155,21 +155,28 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Check if video has a stream and is ready - more lenient check
+      // Check if video has a stream and is ready - more lenient check for iOS Safari
       if (!video.srcObject) {
         setError('Camera stream not ready. Please wait...');
         setTimeout(() => setError(null), 2000);
         return;
       }
-      // Use readyState >= 2 (HAVE_CURRENT_DATA) as primary check, fallback to videoReady
-      if (video.readyState < 2 && !videoReady) {
+      // Use more lenient check: video.readyState >= 1 (HAVE_METADATA) means we have video dimensions
+      // Also check if video has actual dimensions (videoWidth > 0), which is more reliable on iOS
+      const hasVideoData = video.readyState >= 1 && video.videoWidth > 0;
+      if (!hasVideoData && !videoReady) {
         // Try to play if not already playing
         if (video.paused) {
           video.play().catch(() => {});
         }
-        setError('Camera not ready yet. Please wait...');
-        setTimeout(() => setError(null), 2000);
-        return;
+        // One more attempt - force videoReady if we have dimensions
+        if (video.videoWidth > 0) {
+          setVideoReady(true);
+        } else {
+          setError('Camera not ready yet. Please wait...');
+          setTimeout(() => setError(null), 2000);
+          return;
+        }
       }
 
       // Set canvas size to video size
@@ -228,6 +235,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
                 ref={videoRef}
                 autoPlay
                 playsInline
+                webkit-playsinline
                 muted
                 className='w-full h-[400px] object-cover'
                 style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
@@ -270,7 +278,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
                   onClick={switchCamera}
                   className='bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors'
                   aria-label='Switch camera'
-                  disabled={isLoading || !stream || !videoReady}
+                  disabled={isLoading || !stream}
                 >
                   <RotateCcw className='w-5 h-5' aria-hidden='true' />
                   <span>Switch</span>
@@ -279,7 +287,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
                   onClick={takePhoto}
                   className='bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors'
                   aria-label='Take photo'
-                  disabled={isLoading || !stream || !videoReady}
+                  disabled={isLoading || !stream}
                 >
                   <Camera className='w-6 h-6' aria-hidden='true' />
                   <span>Capture</span>
@@ -321,3 +329,6 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
 CameraModal.displayName = 'CameraModal';
 
 export default CameraModal;
+
+
+
