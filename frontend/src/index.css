@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    1. DESIGN TOKENS & BASE STYLES
    ========================================================================== */
 :root {
@@ -433,7 +433,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .pin-key {
-  aspect-ratio: 1;
+  height: 48px;
   background: var(--white);
   border: 1.5px solid var(--border-soft);
   border-radius: 12px;
@@ -743,12 +743,12 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 /* Fix PIN keypad 0 button size */
 .pin-key-zero {
   grid-column: span 3;
-  aspect-ratio: 3 / 1;
+  height: 48px;
 }
 
 .pin-key-backspace {
   grid-column: span 3;
-  aspect-ratio: 3 / 1;
+  height: 48px;
 }
 
 
@@ -779,7 +779,10 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .login-brand {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
@@ -937,7 +940,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .pin-key {
-  aspect-ratio: 1;
+  height: 48px;
   background: var(--white);
   border: 1.5px solid var(--border-soft);
   border-radius: 12px;
@@ -967,12 +970,12 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 
 .pin-key-zero {
   grid-column: span 3;
-    aspect-ratio: 3 / 1;
+    height: 48px;
   }
 
     .pin-key-backspace {
     grid-column: span 3;
-    aspect-ratio: 3 / 1;
+    height: 48px;
 }
 
 .pin-key-backspace svg {
@@ -1405,7 +1408,6 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
-}
 
 .btn-primary-custom {
   background: var(--btn-blue) !important;
@@ -1684,3 +1686,11 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
     object-fit: contain !important;
   }
 }
+
+
+
+
+
+
+}
+
