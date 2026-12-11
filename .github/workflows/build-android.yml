@@ -34,7 +34,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
       
       - name: Generate Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.5
+        run: |
+          # Use gradle from setup-gradle action
+          ./gradlew wrapper --gradle-version 8.5 || gradle wrapper --gradle-version 8.5
       
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -52,14 +54,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
       
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
   release:
@@ -87,7 +89,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
       
       - name: Generate Gradle Wrapper
-        run: gradle wrapper --gradle-version 8.5
+        run: |
+          ./gradlew wrapper --gradle-version 8.5 || gradle wrapper --gradle-version 8.5
       
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -102,8 +105,8 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           files: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
