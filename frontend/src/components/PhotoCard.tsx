@@ -56,10 +56,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
 
   const openCameraModal = () => {
     setShowCameraModal(true);
-    // Call startCamera with user gesture context (for iOS Safari)
-    setTimeout(() => {
-      cameraModalRef.current?.start();
-    }, 0);
+    cameraModalRef.current?.start();
   };
 
   const handleCameraCapture = (base64: string) => {
@@ -88,7 +85,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
     <div 
       ref={cardRef}
       className={clsx(
-        'border border-sky-300 rounded-lg overflow-hidden bg-white flex flex-col',
+        'border border-sky-300 rounded-lg overflow-hidden bg-white flex flex-col min-h-0',
         'shadow-sm transition-shadow hover:shadow-md',
         disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
       )}
@@ -143,13 +140,13 @@ export const PhotoCard: FC<PhotoCardProps> = ({
       </div>
 
       {/* Photo Preview - compact height for better visibility of action buttons */}
-      <div className='relative h-[70px] bg-slate-50 flex items-center justify-center overflow-hidden p-1'>
+      <div className='relative h-[70px] max-h-[70px] bg-slate-50 flex items-center justify-center overflow-hidden p-1' style={{ height: '70px', maxHeight: '70px' }}>
         {preview ? ( 
           <>  
             <img 
               src={preview} 
               alt={label}
-              className='w-full h-full object-contain bg-white cursor-zoom-in'
+              className='w-full h-full max-h-full object-contain bg-white cursor-zoom-in'
             />
             {compressing && (
               <div className='absolute inset-0 bg-black/50 flex items-center justify-center'>
@@ -219,3 +216,8 @@ export const PhotoCard: FC<PhotoCardProps> = ({
     </div>
   );
 };
+
+
+
+
+

@@ -432,7 +432,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   margin-bottom: 16px;
 }
 
-.pin-key { height: 36px; background: var(--white);
+.pin-key { height: 28px; background: var(--white);
   border: 1.5px solid var(--border-soft);
   border-radius: 12px;
   font-size: 24px;
@@ -760,17 +760,9 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   border: 1px solid var(--border-soft);
 }
 
-.login-brand {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  margin-bottom: 12px;
-}
+.login-brand { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin-bottom: 8px; }
 
-.login-logo {
-  width: 48px;
-  height: 48px;
+.login-logo { width: 40px; height: 40px;
   background: linear-gradient(135deg, var(--navy-deep) 0%, var(--royal-blue) 100%);
   border-radius: 10px;
   display: flex;
@@ -781,14 +773,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   box-shadow: 0 4px 12px rgba(4, 31, 84, 0.3);
 }
 
-.login-title { font-size: 18px; font-weight: 800;
-  color: var(--navy-deep);
-  margin: 0;
-  letter-spacing: -0.3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+.login-title { font-size: 16px; font-weight: 800; color: var(--navy-deep); margin: 0; letter-spacing: -0.3px; white-space: normal; }
 
 .login-subtitle {
   font-size: 15px;
@@ -892,9 +877,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
     margin-bottom: 20px;
   }
 
-  .pin-display .pin-dot {
-    width: 36px;
-    height: 36px;
+  .pin-display .pin-dot { width: 28px; height: 28px;
   border-radius: 12px;
   border: 2px solid var(--border-soft);
   background: var(--white);
@@ -920,7 +903,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
     margin-bottom: 20px;
 }
 
-.pin-key { height: 36px; background: var(--white);
+.pin-key { height: 28px; background: var(--white);
   border: 1.5px solid var(--border-soft);
   border-radius: 12px;
   font-size: 14px; font-weight: 700;
@@ -946,9 +929,9 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   cursor: not-allowed;
 }
 
-.pin-key-zero { grid-column: span 2; height: 36px; }
+.pin-key-zero { grid-column: span 2; height: 28px; }
 
-    .pin-key-backspace { grid-column: span 1; height: 36px; }
+    .pin-key-backspace { grid-column: span 1; height: 28px; }
 
 .pin-key-backspace svg {
   width: 22px;
@@ -956,15 +939,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   stroke: var(--navy-deep);
 }
 
-.login-btn {
-  width: 100%;
-  background: linear-gradient(135deg, var(--btn-blue) 0%, var(--btn-blue-hover) 100%);
-  color: var(--white);
-  border: none;
-  padding: 10px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
+.login-btn { width: 100%; background: linear-gradient(135deg, var(--btn-blue) 0%, var(--btn-blue-hover) 100%); color: var(--white); border: none; padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
   box-shadow: 0 4px 14px rgba(13, 110, 253, 0.3);
@@ -1650,6 +1625,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
     object-fit: contain !important;
   }
 }
+
 
 
 

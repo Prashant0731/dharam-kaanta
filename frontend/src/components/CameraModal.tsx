@@ -55,15 +55,31 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
         setStream(mediaStream);
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
-          // Wait for video to be ready
+          // Wait for video to be ready - improved for iOS Safari
           await new Promise<void>((resolve) => {
             if (videoRef.current) {
-              const onLoaded = () => {
+              const onLoaded = async () => {
                 if (videoRef.current) {
-                  videoRef.current.oncanplay = () => { setVideoReady(true); resolve(); };
-                  // Also set a timeout in case oncanplay doesn't fire
-                  setTimeout(() => { if (!videoReady) { setVideoReady(true); resolve(); } }, 3000);
-                  videoRef.current.play().catch(() => resolve());
+                  // Set up oncanplay handler
+                  videoRef.current.oncanplay = () => { 
+                    setVideoReady(true); 
+                    resolve(); 
+                  };
+                  // Also set a shorter timeout in case oncanplay doesn't fire (iOS Safari)
+                  setTimeout(() => { 
+                    if (videoRef.current && videoRef.current.videoWidth > 0) {
+                      setVideoReady(true); 
+                    }
+                    resolve(); 
+                  }, 1000);
+                  
+                  // Try to play the video - crucial for iOS Safari
+                  try {
+                    await videoRef.current.play();
+                  } catch (e) {
+                    // play() might fail if not user gesture, but we have the gesture from the click
+                    console.warn('Video play failed:', e);
+                  }
                 } else {
                   resolve();
                 }
@@ -147,7 +163,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
     };
 
-        const takePhoto = () => {
+        const takePhoto = async () => {
       if (!videoRef.current || !canvasRef.current) return;
       
       const video = videoRef.current;
@@ -155,22 +171,24 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Check if video has a stream and is ready - more lenient check for iOS Safari
+      // Check if video has a stream
       if (!video.srcObject) {
         setError('Camera stream not ready. Please wait...');
         setTimeout(() => setError(null), 2000);
         return;
       }
-      // Use more lenient check: video.readyState >= 1 (HAVE_METADATA) means we have video dimensions
-      // Also check if video has actual dimensions (videoWidth > 0), which is more reliable on iOS
-      const hasVideoData = video.readyState >= 1 && video.videoWidth > 0;
+      
+      // Check if video has actual dimensions
+      const hasVideoData = video.readyState >= 1 && video.videoWidth > 0 && video.videoHeight > 0;
       if (!hasVideoData && !videoReady) {
-        // Try to play if not already playing
+        // Try to play if not already playing - this is crucial for iOS Safari
         if (video.paused) {
-          video.play().catch(() => {});
+          await video.play().catch(() => {});
         }
-        // One more attempt - force videoReady if we have dimensions
-        if (video.videoWidth > 0) {
+        // Wait a bit for video to start playing
+        await new Promise(resolve => setTimeout(resolve, 100));
+        // Check again after waiting
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
           setVideoReady(true);
         } else {
           setError('Camera not ready yet. Please wait...');
@@ -329,6 +347,10 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
 CameraModal.displayName = 'CameraModal';
 
 export default CameraModal;
+
+
+
+
 
 
 
