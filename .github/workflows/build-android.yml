@@ -1,4 +1,4 @@
-name: Build Android App
+﻿name: Build Android App
 
 on:
   push:
@@ -30,8 +30,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+      - name: Set up Gradle
+        uses: actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
       
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.5
@@ -64,7 +66,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, "refs/tags/v")
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -83,8 +85,10 @@ jobs:
           java-version: "17"
           cache: "gradle"
       
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+      - name: Set up Gradle
+        uses: actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
       
       - name: Generate Gradle Wrapper
         run: gradle wrapper --gradle-version 8.5
@@ -107,4 +111,3 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
