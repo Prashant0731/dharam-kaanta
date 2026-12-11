@@ -1,4 +1,4 @@
-﻿import { FC, useState, useRef, MouseEvent, ChangeEvent } from 'react';
+import { FC, useState, useRef, MouseEvent, ChangeEvent } from 'react';
 import { Camera, Image, X, Maximize2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { compressImage, validateImageFile } from '../services/image';
@@ -143,7 +143,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
       </div>
 
       {/* Photo Preview - compact height for better visibility of action buttons */}
-      <div className='relative h-20 bg-slate-50 flex items-center justify-center overflow-hidden p-1 min-h-[100px]'>
+      <div className='relative h-16 bg-slate-50 flex items-center justify-center overflow-hidden p-1 min-h-[70px]'>
         {preview ? ( 
           <>  
             <img 
