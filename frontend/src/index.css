@@ -184,14 +184,14 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .slip-photos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item { border: 1.5px solid #000000; padding: 6px; text-align: center; background: #ffffff; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item .label { font-size: 12.5px; font-weight: 800; color: #000000; margin-bottom: 6px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-.slip-photo-item img { width: 100%; height: 190px; object-fit: contain; background: #ffffff; display: block; }
-.slip-no-photo { height: 190px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
+.slip-photo-item img { width: 100%; height: 140px; object-fit: contain; background: #ffffff; display: block; }
+.slip-no-photo { height: 140px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
 .slip-signs { display: flex; justify-content: space-between; margin-top: 28px; font-size: 13.5px; font-weight: 800; color: #000000; }
 /* Lightbox - Grid Layout (lightbox-cards) */
 .lightbox-cards .lightbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 12px; }
 .lightbox-card { border: 1.5px solid var(--border-soft); border-radius: 10px; overflow: hidden; background: #ffffff; }
 .lightbox-card-head { background: var(--navy-mid); color: var(--white); padding: 8px 12px; font-size: 13px; font-weight: 700; }
-.lightbox-card img { width: 100%; height: 260px; object-fit: contain; display: block; background: #ffffff; }
+.lightbox-card img { width: 100%; height: 200px; object-fit: contain; display: block; background: #ffffff; }
 .camera-video { width: 100%; max-height: 55vh; background: #000000; border-radius: 8px; object-fit: contain; }
 /* Toast Notifications */
 .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 1500; display: flex; flex-direction: column; gap: 8px; }
@@ -220,7 +220,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 /* ==========================================================================
    9. DEDICATED CLEAN PRINT STRATEGY (GUARANTEES ALL 3 PHOTOS PRINT ON A4)
    ========================================================================== */
-@media print { @page { size: A4 portrait; margin: 10mm; } body { background: #ffffff !important; display: block !important; } .topbar, .app-shell, .toast-container, .no-print, #lightboxModal, #cameraModal, #confirmModal, #pinModal { display: none !important; } #slipModal { display: block !important; position: static !important; inset: auto !important; background: #ffffff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; } #slipModal .modal-box { position: static !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; } #printSlipArea { display: block !important; visibility: visible !important; opacity: 1 !important; border: 2px solid #000000 !important; padding: 14px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea .slip-photos-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea img { display: block !important; visibility: visible !important; opacity: 1 !important; width: 100% !important; height: 175px !important; object-fit: contain !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+@media print { @page { size: A4 portrait; margin: 10mm; } body { background: #ffffff !important; display: block !important; } .topbar, .app-shell, .toast-container, .no-print, #lightboxModal, #cameraModal, #confirmModal, #pinModal { display: none !important; } #slipModal { display: block !important; position: static !important; inset: auto !important; background: #ffffff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; } #slipModal .modal-box { position: static !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; } #printSlipArea { display: block !important; visibility: visible !important; opacity: 1 !important; border: 2px solid #000000 !important; padding: 14px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea .slip-photos-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea img { display: block !important; visibility: visible !important; opacity: 1 !important; width: 100% !important; height: 120px !important; object-fit: contain !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
 /* ==========================================================================
    10. COMPONENT-SPECIFIC OVERRIDES
    ========================================================================== */
@@ -291,8 +291,8 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .slip-photos-grid-modal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item-modal { border: 1.5px solid #000000; padding: 6px; text-align: center; background: #ffffff; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item-modal .label { font-size: 12.5px; font-weight: 800; color: #000000; margin-bottom: 6px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-.slip-photo-item-modal img { width: 100%; height: 190px; object-fit: contain; background: #ffffff; display: block; }
-.slip-no-photo-modal { height: 190px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
+.slip-photo-item-modal img { width: 100%; height: 140px; object-fit: contain; background: #ffffff; display: block; }
+.slip-no-photo-modal { height: 140px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
 .slip-signs-modal { display: flex; justify-content: space-between; margin-top: 28px; font-size: 13.5px; font-weight: 800; color: #000000; }
 /* Lightbox modal grid layout */
 .lightbox-modal-content { max-width: 960px; }
@@ -301,7 +301,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .lightbox-grid-modal { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 12px; }
 .lightbox-card-modal { border: 1.5px solid var(--border-soft); border-radius: 10px; overflow: hidden; background: #ffffff; }
 .lightbox-card-head-modal { background: var(--navy-mid); color: var(--white); padding: 8px 12px; font-size: 13px; font-weight: 700; }
-.lightbox-card-modal img { width: 100%; height: 260px; object-fit: contain; display: block; background: #ffffff; }
+.lightbox-card-modal img { width: 100%; height: 200px; object-fit: contain; display: block; background: #ffffff; }
 /* Camera modal */
 .camera-modal-content { max-width: 560px; }
 .camera-modal-title { color: var(--navy-deep); margin-bottom: 10px; }
@@ -904,13 +904,13 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .pin-display {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
+  gap: 8px;
+    margin-bottom: 20px;
+  }
 
-.pin-display .pin-dot {
-  width: 48px;
-  height: 48px;
+  .pin-display .pin-dot {
+    width: 36px;
+    height: 36px;
   border-radius: 12px;
   border: 2px solid var(--border-soft);
   background: var(--white);
@@ -932,8 +932,8 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .pin-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: 6px;
+    margin-bottom: 20px;
 }
 
 .pin-key {
@@ -966,13 +966,13 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .pin-key-zero {
-  grid-column: span 2;
-  aspect-ratio: 2 / 1;
-}
+  grid-column: span 3;
+    aspect-ratio: 3 / 1;
+  }
 
-.pin-key-backspace {
-  grid-column: span 1;
-  aspect-ratio: 1 / 1;
+    .pin-key-backspace {
+    grid-column: span 3;
+    aspect-ratio: 3 / 1;
 }
 
 .pin-key-backspace svg {
