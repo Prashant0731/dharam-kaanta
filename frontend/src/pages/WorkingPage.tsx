@@ -237,6 +237,36 @@ export const WorkingPage: FC = () => {
 
   // Handle edit entry from dashboard
   useEffect(() => {
+    // Check for pending edit data in localStorage (set by DashboardPage before navigation)
+    const pendingEdit = localStorage.getItem('dharam_kaanta_pending_edit');
+    if (pendingEdit) {
+      try {
+        const entry = JSON.parse(pendingEdit);
+        // Clear the pending edit data
+        localStorage.removeItem('dharam_kaanta_pending_edit');
+        // Populate form with entry data
+        setEditingId(entry.id);
+        setFormData({
+          date: entry.date,
+          time: entry.time,
+          vehicleNo: entry.vehicleNo || '',
+          partyName: entry.partyName || '',
+          gross: String(entry.gross ?? ''),
+          tare: String(entry.tare ?? ''),
+          material: entry.material || '',
+          remark: entry.remark === '-' ? '' : entry.remark || '',
+          invoiceNo: entry.invoiceNo || '',
+          entryExit: entry.entryExit || 'Entry',
+          operator: entry.operator || '',
+          photos: entry.photos || { vehicle: '', gross: '', tare: '' },
+        });
+        setPhotos(entry.photos || { vehicle: '', gross: '', tare: '' });
+        updateInvoiceBadge();
+      } catch (err) {
+        console.error('Failed to parse pending edit data:', err);
+      }
+    }
+
     const handleEditEvent = (e: CustomEvent) => {
       const entry = e.detail as Entry;
       if (entry) {

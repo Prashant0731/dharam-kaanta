@@ -1,4 +1,4 @@
-import { FC, useState, useEffect, useMemo, useCallback } from 'react';
+ï»¿import { FC, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Search,
   Edit2,
@@ -141,6 +141,9 @@ export const DashboardPage: FC = () => {
   }, [settings]);
 
   const handleEdit = useCallback((entry: Entry) => {
+    // Store edit data in localStorage for WorkingPage to read on mount
+    // (WorkingPage might not be mounted yet when this event is dispatched)
+    localStorage.setItem('dharam_kaanta_pending_edit', JSON.stringify(entry));
     // Dispatch edit event for WorkingPage to pick up
     window.dispatchEvent(new CustomEvent('dharam-kaanta-edit-entry', { detail: entry }));
     // Navigate to working page
@@ -179,7 +182,7 @@ export const DashboardPage: FC = () => {
       if (thumbs.length === 0) {
         return (
           <div className='photos-cell'>
-            <span className='thumb-placeholder'>—</span>
+            <span className='thumb-placeholder'>ï¿½</span>
           </div>
         );
       }

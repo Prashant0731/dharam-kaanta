@@ -138,6 +138,19 @@ export const Topbar: FC<TopbarProps> = ({ activeOperator, onOperatorChange, onLo
                 </button>
               </>
             )}
+            <>
+              <hr className='my-1 border-border-soft' />
+              <button
+                type='button'
+                className='dropdown-item'
+                onClick={() => { onLogout(); setDropdownOpen(false); }}
+              >
+                <span className='flex items-center gap-2'>
+                  <User className='w-4 h-4' />
+                  Switch Role
+                </span>
+              </button>
+            </>
           </div>
         </div>
 

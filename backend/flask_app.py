@@ -271,6 +271,8 @@ def init_db():
                 vehicles TEXT DEFAULT '["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"]',
                 pin TEXT DEFAULT '1234',
                 seeded BOOLEAN DEFAULT FALSE,
+                timezone TEXT DEFAULT 'Asia/Kolkata',
+                time_format TEXT DEFAULT '12h',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
@@ -290,6 +292,8 @@ def init_db():
                 vehicles TEXT DEFAULT '["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"]',
                 pin TEXT DEFAULT '1234',
                 seeded INTEGER DEFAULT 0,
+                timezone TEXT DEFAULT 'Asia/Kolkata',
+                time_format TEXT DEFAULT '12h',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
@@ -306,13 +310,13 @@ def init_db():
         vehicles_json = json.dumps(["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"])
         if DB_TYPE == "postgres":
             cursor.execute("""
-                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, created_at, updated_at)
-                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', %s, 'Operator 1', %s, %s, %s, '1234', FALSE, %s, %s)
+                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, timezone, time_format, created_at, updated_at)
+                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', %s, 'Operator 1', %s, %s, %s, '1234', FALSE, 'Asia/Kolkata', '12h', %s, %s)
             """, (operators_json, materials_json, parties_json, vehicles_json, now, now))
         else:
             cursor.execute("""
-                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, created_at, updated_at)
-                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', ?, 'Operator 1', ?, ?, ?, '1234', 0, ?, ?)
+                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, timezone, time_format, created_at, updated_at)
+                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', ?, 'Operator 1', ?, ?, ?, '1234', 0, 'Asia/Kolkata', '12h', ?, ?)
             """, (operators_json, materials_json, parties_json, vehicles_json, now, now))
 
     conn.commit()
@@ -432,6 +436,8 @@ def settings_to_dict(row):
         "vehicles": json.loads(d.get("vehicles") or "[]"),
         "pin": d.get("pin"),
         "seeded": d.get("seeded"),
+        "timezone": d.get("timezone"),
+        "timeFormat": d.get("time_format"),
         "createdAt": d.get("created_at"),
         "updatedAt": d.get("updated_at"),
     }
@@ -818,6 +824,8 @@ def update_settings():
         "parties": "parties",
         "vehicles": "vehicles",
         "pin": "pin",
+        "timezone": "timezone",
+        "timeFormat": "time_format",
     }
     
     for field, column in field_mapping.items():
@@ -1195,6 +1203,7 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8000))
     print(f"Starting Dharam Kaanta API on http://localhost:{port} (DB: {DB_TYPE})")
     app.run(host="0.0.0.0", port=port, debug=True)
+
 
 
 

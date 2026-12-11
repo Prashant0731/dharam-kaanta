@@ -11,6 +11,8 @@ export interface AppConfig {
   defaultVehicles: string[];
   defaultActiveOperator: string;
   apiBaseUrl: string;
+  defaultTimezone: string;
+  defaultTimeFormat: '12h' | '24h';
 }
 
 // Default configuration values (can be overridden by environment variables)
@@ -24,6 +26,8 @@ const defaultConfig: AppConfig = {
   defaultVehicles: (import.meta.env.VITE_DEFAULT_VEHICLES || 'MH-12-AB-1234,MH-12-CD-5678,MH-14-EF-9012,MH-12-GH-3456,MH-12-IJ-7890').split(','),
   defaultActiveOperator: import.meta.env.VITE_DEFAULT_ACTIVE_OPERATOR || 'Operator 1',
   apiBaseUrl: import.meta.env.VITE_API_URL || 'https://dharam-kaanta.onrender.com/api/v1',
+  defaultTimezone: import.meta.env.VITE_DEFAULT_TIMEZONE || 'Asia/Kolkata',
+  defaultTimeFormat: (import.meta.env.VITE_DEFAULT_TIME_FORMAT as '12h' | '24h') || '12h',
 };
 
 // Export the config

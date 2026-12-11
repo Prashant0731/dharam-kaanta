@@ -1,5 +1,5 @@
 import { FC, useState, useEffect } from "react";
-import { Plus, Trash2, Download, Upload, Save, UserPlus, UserX, User as UserIcon, Edit2 } from "lucide-react";
+import { Plus, Trash2, Download, Upload, Save, UserPlus, UserX, User as UserIcon, Edit2, Clock, Globe } from "lucide-react";
 import { Settings, User as UserType, UserRole } from "../types";
 import { settingsApi, usersApi, entriesApi } from "../services/api";
 import { Button } from "../components/Button";
@@ -201,6 +201,19 @@ export const SettingsPage: FC = () => {
     window.location.reload();
   };
 
+  // Timezone & Time Format handlers
+  const handleTimezoneChange = async (timezone: string) => {
+    const newSettings = { ...settings!, timezone };
+    setSettingsState(newSettings);
+    await settingsApi.update({ timezone });
+  };
+
+  const handleTimeFormatChange = async (timeFormat: '12h' | '24h') => {
+    const newSettings = { ...settings!, timeFormat };
+    setSettingsState(newSettings);
+    await settingsApi.update({ timeFormat });
+  };
+
   // Users management functions
   const handleAddUser = async () => {
     if (!newUserName.trim()) {
@@ -314,6 +327,57 @@ export const SettingsPage: FC = () => {
                 <Trash2 className="w-4 h-4" />
                 Clear All Data
               </Button>
+            </div>
+                      {/* Timezone & Time Format Section */}
+            <hr style={{border: 'none', borderTop: '1px solid #cbd5e1'}} />
+            <h3 style={{color: 'var(--navy-deep)', display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <Globe className='w-5 h-5' />
+              <Clock className='w-5 h-5' />
+              Timezone &amp; Time Format
+            </h3>
+            <div>
+              <label style={{fontSize: '13px', fontWeight: '700', display: 'block', marginBottom: '4px'}}>Timezone</label>
+              <select
+                className='field-input'
+                value={settings?.timezone || 'Asia/Kolkata'}
+                onChange={(e) => handleTimezoneChange(e.target.value)}
+              >
+                <option value='Asia/Kolkata'>Asia/Kolkata (IST - UTC+5:30)</option>
+                <option value='UTC'>UTC (Coordinated Universal Time)</option>
+                <option value='America/New_York'>America/New_York (EST/EDT)</option>
+                <option value='America/Los_Angeles'>America/Los_Angeles (PST/PDT)</option>
+                <option value='Europe/London'>Europe/London (GMT/BST)</option>
+                <option value='Europe/Paris'>Europe/Paris (CET/CEST)</option>
+                <option value='Asia/Dubai'>Asia/Dubai (GST - UTC+4)</option>
+                <option value='Asia/Singapore'>Asia/Singapore (SGT - UTC+8)</option>
+                <option value='Asia/Tokyo'>Asia/Tokyo (JST - UTC+9)</option>
+                <option value='Australia/Sydney'>Australia/Sydney (AEST/AEDT)</option>
+              </select>
+            </div>
+            <div>
+              <label style={{fontSize: '13px', fontWeight: '700', display: 'block', marginBottom: '4px'}}>Time Format</label>
+              <div style={{display: 'flex', gap: '16px', flexWrap: 'wrap'}}>
+                <label style={{display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer'}}>
+                  <input
+                    type='radio'
+                    name='timeFormat'
+                    value='12h'
+                    checked={settings?.timeFormat === '12h'}
+                    onChange={() => handleTimeFormatChange('12h')}
+                  />
+                  <span>12 Hour (AM/PM)</span>
+                </label>
+                <label style={{display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer'}}>
+                  <input
+                    type='radio'
+                    name='timeFormat'
+                    value='24h'
+                    checked={settings?.timeFormat === '24h'}
+                    onChange={() => handleTimeFormatChange('24h')}
+                  />
+                  <span>24 Hour</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -493,6 +557,8 @@ export const SettingsPage: FC = () => {
     </div>
   );
 };
+
+
 
 
 
