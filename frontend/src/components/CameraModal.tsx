@@ -118,6 +118,12 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
     if (!ctx) return;
 
     // Check if video is ready
+    // Check if video has a stream and is ready
+    if (!video.srcObject) {
+      setError('Camera stream not ready. Please wait...');
+      setTimeout(() => setError(null), 2000);
+      return;
+    }
     if (video.videoWidth === 0 || video.videoHeight === 0) {
       setError('Camera not ready yet. Please wait...');
       setTimeout(() => setError(null), 2000);
@@ -175,7 +181,7 @@ export const CameraModal: FC<CameraModalProps> = ({ isOpen, onClose, onCapture, 
         {/* Camera View / Captured Photo */}
         <div className="relative bg-black min-h-[400px] flex items-center justify-center">
           {/* Live Video Stream */}
-          {!captured && videoRef.current && !isLoading && (
+          {!captured && !isLoading && (
             <video
               ref={videoRef}
               autoPlay
