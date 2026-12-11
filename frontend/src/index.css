@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    1. DESIGN TOKENS & BASE STYLES
    ========================================================================== */
 :root {
@@ -54,7 +54,7 @@ button, input, select { font-family: inherit; }
    3. APP SHELL & SIDEBAR
    ========================================================================== */
 .app-shell { display: flex; flex: 1; min-height: calc(100vh - 68px); }
-.sidebar { width: 218px; background: linear-gradient(180deg, #06255c 0%, #08357a 100%); color: var(--white); padding: 16px 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; box-shadow: 3px 0 12px rgba(4, 31, 84, 0.18); }
+.sidebar { width: 218px; background: linear-gradient(180deg, #06255c 0%, #08357a 100%); color: var(--white); padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; box-shadow: 3px 0 12px rgba(4, 31, 84, 0.18); }
 .nav-btn { width: 100%; background: transparent; border: none; color: #dbeafe; padding: 12px 14px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 11px; text-align: left; white-space: nowrap; transition: background 0.15s, color 0.15s; }
 .nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
 .nav-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--white); }
@@ -131,12 +131,12 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .field-pill { background: var(--navy-mid); color: var(--white); padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
 .field-input, .field-select { width: 100%; padding: 9px 12px; border: 1.5px solid #b8cce8; border-radius: 8px; font-size: 14.5px; font-weight: 600; color: var(--text-dark); background: var(--white); }
 .field-input:focus, .field-select:focus { outline: none; border-color: var(--btn-blue); box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15); }
-.net-box { background: #bbf7d0; border: 2px solid #16a34a; border-radius: 8px; color: #065f46; font-size: 22px; font-weight: 900; text-align: center; padding: 5px 12px; }
+.net-box { background: #bbf7d0; border: 2px solid #16a34a; border-radius: 8px; color: #065f46; font-size: 18px; font-weight: 900; text-align: center; padding: 5px 12px; }
 .net-box.warning { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
 /* 3 Photo Cards */
 .photos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
 .photo-card { border: 1.5px solid #8eb1e3; border-radius: 10px; overflow: hidden; background: var(--white); display: flex; flex-direction: column; box-shadow: var(--shadow-sm); }
-.photo-card-head { background: linear-gradient(90deg, #041f54, #08357a); color: var(--white); padding: 8px 12px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+.photo-card-head { background: linear-gradient(90deg, #041f54, #08357a); color: var(--white); padding: 8px 12px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
 .photo-remove-btn { background: rgba(255, 255, 255, 0.24); border: none; color: var(--white); width: 22px; height: 22px; border-radius: 50%; font-size: 14px; font-weight: 800; cursor: pointer; display: none; align-items: center; justify-content: center; }
 .photo-card:hover .photo-remove-btn, .photo-remove-btn.show { display: flex; }
 .photo-preview { height: 185px; background: #f8fafc; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 4px; cursor: pointer; }
@@ -184,8 +184,8 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .slip-photos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item { border: 1.5px solid #000000; padding: 6px; text-align: center; background: #ffffff; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item .label { font-size: 12.5px; font-weight: 800; color: #000000; margin-bottom: 6px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-.slip-photo-item img { width: 100%; height: 140px; object-fit: contain; background: #ffffff; display: block; }
-.slip-no-photo { height: 140px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
+.slip-photo-item img { width: 100%; height: 160px; object-fit: contain; background: #ffffff; display: block; }
+.slip-no-photo { height: 160px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
 .slip-signs { display: flex; justify-content: space-between; margin-top: 28px; font-size: 13.5px; font-weight: 800; color: #000000; }
 /* Lightbox - Grid Layout (lightbox-cards) */
 .lightbox-cards .lightbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 12px; }
@@ -200,16 +200,16 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 /* Confirm Modal */
 .confirm-modal { max-width: 440px; }
 .confirm-title { font-size: 17px; font-weight: 800; color: var(--navy-deep); margin-bottom: 10px; }
-.confirm-message { color: var(--text-dark); margin-bottom: 20px; line-height: 1.5; }
+.confirm-message { color: var(--text-dark); margin-bottom: 12px; line-height: 1.5; }
 .confirm-buttons { display: flex; justify-content: flex-end; gap: 10px; }
 /* PIN Lock Modal */
 .pin-modal { max-width: 380px; text-align: center; }
 .pin-modal h3 { color: var(--navy-deep); margin-bottom: 8px; }
 .pin-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
-.pin-input { width: 100%; padding: 14px 16px; border: 2px solid var(--border-soft); border-radius: 10px; font-size: 24px; font-weight: 700; text-align: center; letter-spacing: 8px; background: var(--white); color: var(--text-dark); }
+.pin-input { width: 100%; padding: 14px 16px; border: 2px solid var(--border-soft); border-radius: 10px; font-size: 18px; font-weight: 700; text-align: center; letter-spacing: 8px; background: var(--white); color: var(--text-dark); }
 .pin-input:focus { outline: none; border-color: var(--btn-blue); box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15); }
 .pin-error { color: var(--red-delete); font-size: 13px; font-weight: 600; margin-top: 8px; min-height: 18px; }
-.pin-unlock-btn { width: 100%; margin-top: 16px; background: var(--btn-blue); color: var(--white); border: none; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pin-unlock-btn { width: 100%; margin-top: 16px; background: var(--btn-blue); color: var(--white); border: none; padding: 10px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .pin-unlock-btn:hover { background: var(--btn-blue-hover); }
 /* ==========================================================================
    8. RESPONSIVE BREAKPOINTS (MOBILE HORIZONTAL SIDEBAR)
@@ -220,7 +220,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 /* ==========================================================================
    9. DEDICATED CLEAN PRINT STRATEGY (GUARANTEES ALL 3 PHOTOS PRINT ON A4)
    ========================================================================== */
-@media print { @page { size: A4 portrait; margin: 10mm; } body { background: #ffffff !important; display: block !important; } .topbar, .app-shell, .toast-container, .no-print, #lightboxModal, #cameraModal, #confirmModal, #pinModal { display: none !important; } #slipModal { display: block !important; position: static !important; inset: auto !important; background: #ffffff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; } #slipModal .modal-box { position: static !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; } #printSlipArea { display: block !important; visibility: visible !important; opacity: 1 !important; border: 2px solid #000000 !important; padding: 14px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea .slip-photos-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea img { display: block !important; visibility: visible !important; opacity: 1 !important; width: 100% !important; height: 120px !important; object-fit: contain !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+@media print { @page { size: A4 portrait; margin: 10mm; } body { background: #ffffff !important; display: block !important; } .topbar, .app-shell, .toast-container, .no-print, #lightboxModal, #cameraModal, #confirmModal, #pinModal { display: none !important; } #slipModal { display: block !important; position: static !important; inset: auto !important; background: #ffffff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; overflow: visible !important; } #slipModal .modal-box { position: static !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; } #printSlipArea { display: block !important; visibility: visible !important; opacity: 1 !important; border: 2px solid #000000 !important; padding: 14px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea .slip-photos-grid { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px !important; page-break-inside: avoid !important; break-inside: avoid !important; } #printSlipArea img { display: block !important; visibility: visible !important; opacity: 1 !important; width: 100% !important; height: 160px !important; object-fit: contain !important; background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
 /* ==========================================================================
    10. COMPONENT-SPECIFIC OVERRIDES
    ========================================================================== */
@@ -291,8 +291,8 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 .slip-photos-grid-modal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item-modal { border: 1.5px solid #000000; padding: 6px; text-align: center; background: #ffffff; page-break-inside: avoid; break-inside: avoid; }
 .slip-photo-item-modal .label { font-size: 12.5px; font-weight: 800; color: #000000; margin-bottom: 6px; text-transform: uppercase; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
-.slip-photo-item-modal img { width: 100%; height: 140px; object-fit: contain; background: #ffffff; display: block; }
-.slip-no-photo-modal { height: 140px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
+.slip-photo-item-modal img { width: 100%; height: 160px; object-fit: contain; background: #ffffff; display: block; }
+.slip-no-photo-modal { height: 160px; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 12.5px; font-weight: 700; background: #f8fafc; }
 .slip-signs-modal { display: flex; justify-content: space-between; margin-top: 28px; font-size: 13.5px; font-weight: 800; color: #000000; }
 /* Lightbox modal grid layout */
 .lightbox-modal-content { max-width: 960px; }
@@ -774,13 +774,13 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   background: var(--white);
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
-  padding: 32px;
+  padding: 24px;
   border: 1px solid var(--border-soft);
 }
 
 .login-brand {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
 
 .login-logo {
@@ -796,7 +796,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .login-title {
-  font-size: 28px;
+  font-size: 20px;
   font-weight: 800;
   color: var(--navy-deep);
   margin: 0 0 4px;
@@ -814,7 +814,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 }
 
 .login-section {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .login-label {
@@ -838,7 +838,7 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 14px 8px;
+  padding: 10px 6px;
   border: 2px solid var(--border-soft);
   border-radius: 12px;
   background: var(--white);
@@ -1639,3 +1639,48 @@ table.data-table tfoot td { background: #e8f4ff; font-weight: 800; padding: 10px
 
 
 
+
+/* Slip photo frame/box for print modal (DashboardPage & WorkingPage) */
+.slip-photo-frame {
+  border: 1.5px solid #000000;
+  padding: 6px;
+  text-align: center;
+  background: #ffffff;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.slip-photo-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 4px;
+}
+.slip-photo-box {
+  width: 100%;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.slip-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #ffffff;
+  display: block;
+}
+@media print {
+  #printSlipArea .slip-photo-box {
+    aspect-ratio: 4/3;
+  }
+  #printSlipArea .slip-photo-box img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
+﻿import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import { X, Camera, RotateCcw, Check } from 'lucide-react';
 
 interface CameraModalProps {
@@ -17,6 +17,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [stream, setStream] = useState<MediaStream | null>(null);
+    const [videoReady, setVideoReady] = useState(false);
     const [captured, setCaptured] = useState<string | null>(null);
     const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
     const [error, setError] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
     const startCamera = async () => {
       setIsLoading(true);
       setError(null);
+      setVideoReady(false);
       try {
         // Try with specific constraints for mobile - iOS compatible
         const constraints = {
@@ -37,22 +39,47 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
           audio: false,
         };
         
-        const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        let mediaStream;
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (constraintErr) {
+          // Fallback to simpler constraints
+          console.warn('Primary constraints failed, trying fallback:', constraintErr);
+          const fallbackConstraints = {
+            video: { facingMode: { ideal: facingMode } },
+            audio: false,
+          };
+          mediaStream = await navigator.mediaDevices.getUserMedia(fallbackConstraints);
+        }
+        
         setStream(mediaStream);
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
           // Wait for video to be ready
           await new Promise<void>((resolve) => {
             if (videoRef.current) {
-              videoRef.current.onloadedmetadata = () => {
-                videoRef.current!.play().then(() => resolve()).catch(() => resolve());
+              const onLoaded = () => {
+                if (videoRef.current) {
+                  videoRef.current.oncanplay = () => { setVideoReady(true); resolve(); };
+                  // Also set a timeout in case oncanplay doesn't fire
+                  setTimeout(() => { if (!videoReady) { setVideoReady(true); resolve(); } }, 3000);
+                  videoRef.current.play().catch(() => resolve());
+                } else {
+                  resolve();
+                }
               };
+              if (videoRef.current.readyState >= 1) {
+                onLoaded();
+              } else {
+                videoRef.current.onloadedmetadata = onLoaded;
+              }
             } else {
               resolve();
             }
           });
         }
         setCaptured(null);
+        // videoReady is set in oncanplay callback or timeout
       } catch (err) {
         console.error('Camera access error:', err);
         let errorMessage = 'Camera access denied. Please allow camera permission.';
@@ -96,6 +123,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
     }), [startCamera]);
 
     const stopCamera = () => {
+      setVideoReady(false);
       if (stream) {
         stream.getTracks().forEach(track => track.stop());
         setStream(null);
@@ -127,13 +155,18 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      // Check if video has a stream and is ready
+      // Check if video has a stream and is ready - more lenient check
       if (!video.srcObject) {
         setError('Camera stream not ready. Please wait...');
         setTimeout(() => setError(null), 2000);
         return;
       }
-      if (video.videoWidth === 0 || video.videoHeight === 0) {
+      // Use readyState >= 2 (HAVE_CURRENT_DATA) as primary check, fallback to videoReady
+      if (video.readyState < 2 && !videoReady) {
+        // Try to play if not already playing
+        if (video.paused) {
+          video.play().catch(() => {});
+        }
         setError('Camera not ready yet. Please wait...');
         setTimeout(() => setError(null), 2000);
         return;
@@ -172,23 +205,23 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
     if (!isOpen) return null;
 
     return (
-      <div className="fixed inset-0 bg-black z-50 flex items-center justify-center p-4 animate-fade-in">
-        <div className="w-full max-w-2xl bg-black rounded-xl overflow-hidden">
+      <div className='fixed inset-0 bg-black z-50 flex items-center justify-center p-4 animate-fade-in'>
+        <div className='w-full max-w-2xl bg-black rounded-xl overflow-hidden'>
           {/* Header */}
-          <div className="bg-navy-deep text-white px-4 py-3 flex items-center justify-between">
-            <h2 className="text-lg font-bold">{title}</h2>
+          <div className='bg-navy-deep text-white px-4 py-3 flex items-center justify-between'>
+            <h2 className='text-lg font-bold'>{title}</h2>
             <button
               onClick={onClose}
-              className="bg-white/10 hover:bg-white/20 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
-              aria-label="Close camera"
+              className='bg-white/10 hover:bg-white/20 text-white w-8 h-8 rounded-lg flex items-center justify-center transition-colors'
+              aria-label='Close camera'
               disabled={isLoading}
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className='w-5 h-5' aria-hidden='true' />
             </button>
           </div>
 
           {/* Camera View / Captured Photo */}
-          <div className="relative bg-black min-h-[400px] flex items-center justify-center">
+          <div className='relative bg-black min-h-[400px] flex items-center justify-center'>
             {/* Live Video Stream */}
             {!captured && !isLoading && (
               <video
@@ -196,7 +229,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
                 autoPlay
                 playsInline
                 muted
-                className="w-full h-[400px] object-cover"
+                className='w-full h-[400px] object-cover'
                 style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
               />
             )}
@@ -205,77 +238,77 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
             {captured && (
               <img
                 src={captured}
-                alt="Captured photo"
-                className="w-full h-[400px] object-contain bg-black"
+                alt='Captured photo'
+                className='w-full h-[400px] object-contain bg-black'
               />
             )}
 
             {/* Canvas for capture (hidden) */}
-            <canvas ref={canvasRef} className="hidden" />
+            <canvas ref={canvasRef} className='hidden' />
 
             {/* Loading/Error State */}
-            {(isLoading || !stream) && !captured && (
-              <div className="text-white text-center p-8">
-                <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent mx-auto mb-4" />
-                <p>{isLoading ? 'Starting camera...' : 'Camera not available'}</p>
+            {(isLoading || !stream || !videoReady) && !captured && (
+              <div className='text-white text-center p-8'>
+                <div className='animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent mx-auto mb-4' />
+                <p>{isLoading ? 'Starting camera...' : !stream ? 'Camera access denied...' : !videoReady ? 'Preparing camera stream...' : 'Camera not available'}</p>
               </div>
             )}
 
             {error && (
-              <div className="absolute bottom-4 left-4 right-4 bg-red-600/90 text-white px-4 py-2 rounded-lg text-center text-sm">
+              <div className='absolute bottom-4 left-4 right-4 bg-red-600/90 text-white px-4 py-2 rounded-lg text-center text-sm'>
                 {error}
               </div>
             )}
           </div>
 
           {/* Controls */}
-          <div className="bg-slate-900 px-4 py-4 flex flex-col items-center gap-4">
+          <div className='bg-slate-900 px-4 py-4 flex flex-col items-center gap-4'>
             {!captured ? (
               // Camera controls
-              <div className="w-full max-w-md flex items-center justify-center gap-4">
+              <div className='w-full max-w-md flex items-center justify-center gap-4'>
                 <button
                   onClick={switchCamera}
-                  className="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
-                  aria-label="Switch camera"
-                  disabled={isLoading || !stream}
+                  className='bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors'
+                  aria-label='Switch camera'
+                  disabled={isLoading || !stream || !videoReady}
                 >
-                  <RotateCcw className="w-5 h-5" aria-hidden="true" />
+                  <RotateCcw className='w-5 h-5' aria-hidden='true' />
                   <span>Switch</span>
                 </button>
                 <button
                   onClick={takePhoto}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors"
-                  aria-label="Take photo"
-                  disabled={isLoading || !stream}
+                  className='bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors'
+                  aria-label='Take photo'
+                  disabled={isLoading || !stream || !videoReady}
                 >
-                  <Camera className="w-6 h-6" aria-hidden="true" />
+                  <Camera className='w-6 h-6' aria-hidden='true' />
                   <span>Capture</span>
                 </button>
               </div>
             ) : (
               // Photo review controls
-              <div className="w-full max-w-md flex items-center justify-center gap-4">
+              <div className='w-full max-w-md flex items-center justify-center gap-4'>
                 <button
                   onClick={retakePhoto}
-                  className="bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl flex items-center gap-2 transition-colors"
-                  aria-label="Retake photo"
+                  className='bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-xl flex items-center gap-2 transition-colors'
+                  aria-label='Retake photo'
                 >
-                  <RotateCcw className="w-5 h-5" aria-hidden="true" />
+                  <RotateCcw className='w-5 h-5' aria-hidden='true' />
                   <span>Retake</span>
                 </button>
                 <button
                   onClick={usePhoto}
-                  className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors"
-                  aria-label="Use photo"
+                  className='bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl flex items-center gap-3 text-lg font-semibold transition-colors'
+                  aria-label='Use photo'
                 >
-                  <Check className="w-6 h-6" aria-hidden="true" />
+                  <Check className='w-6 h-6' aria-hidden='true' />
                   <span>Use Photo</span>
                 </button>
               </div>
             )}
 
             {/* Hint */}
-            <p className="text-slate-400 text-sm text-center">
+            <p className='text-slate-400 text-sm text-center'>
               {captured ? 'Review your photo' : 'Position the vehicle/weight display in frame'}
             </p>
           </div>
