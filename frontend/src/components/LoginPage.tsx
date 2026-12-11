@@ -1,8 +1,12 @@
 import { FC, useState } from 'react';
-import { User, Shield, Eye, Settings } from 'lucide-react';
+import { User, Shield, Eye, Settings, Download } from 'lucide-react';
 import { Delete } from 'lucide-react';
 import { UserRole } from '../types';
 import { authApi } from '../services/api';
+
+const GITHUB_REPO = 'Prashant0731/dharam-kaanta';
+const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const ACTIONS_URL = `https://github.com/${GITHUB_REPO}/actions/workflows/build-android.yml`;
 
 interface LoginPageProps {
   onLogin: (user: { id: string; name: string; role: UserRole }) => void;
@@ -180,6 +184,40 @@ export const LoginPage: FC<LoginPageProps> = ({ onLogin }) => {
                 <li>Operator: <strong>1234</strong></li>
                 <li>Viewer: <strong>1234</strong></li>
               </ul>
+            </div>
+
+            {/* Download Android APK */}
+            <div className='login-section' style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <a
+                  href={RELEASES_URL}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='login-btn'
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '10px 16px',
+                    fontSize: '14px',
+                    textDecoration: 'none',
+                    color: 'white',
+                    backgroundColor: 'var(--primary-color)',
+                    borderRadius: '8px',
+                    transition: 'opacity 0.2s'
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.opacity = '0.9'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
+                >
+                  <Download className='w-4 h-4' />
+                  <span>Download Android App (APK)</span>
+                </a>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', margin: 0 }}>
+                  APKs available in <a href={RELEASES_URL} target='_blank' rel='noopener noreferrer' style={{ color: 'var(--primary-color)' }}>GitHub Releases</a> (after version tags) or
+                  <a href={ACTIONS_URL} target='_blank' rel='noopener noreferrer' style={{ color: 'var(--primary-color)' }}>Actions Artifacts</a>
+                </p>
+              </div>
             </div>
           </div>
         </div>
