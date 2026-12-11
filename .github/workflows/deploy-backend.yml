@@ -1,4 +1,4 @@
-name: Deploy Backend to Render
+﻿name: Deploy Backend to Render
 
 on:
   push:
@@ -19,5 +19,5 @@ jobs:
           curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
             -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
             -H "Content-Type: application/json" \
-            -d '{"clearCache": "do_not_clear"}'
+            -d '{"clearCache": "clear"}'
 
