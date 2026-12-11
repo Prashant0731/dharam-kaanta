@@ -339,6 +339,7 @@ export const SettingsPage: FC = () => {
                   <div style={{display: "flex", gap: "8px"}}>
                     <input type="text" className="field-input" placeholder="User Name" value={newUserName} onChange={(e) => setNewUserName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleAddUser()} style={{flex: 1}} />
                     <select className="field-input" value={newUserRole} onChange={(e) => setNewUserRole(e.target.value as UserRole)} style={{width: "130px"}}>
+                      <option value="viewer">Viewer</option>
                       <option value="operator">Operator</option>
                       <option value="admin">Admin</option>
                     </select>
@@ -357,6 +358,7 @@ export const SettingsPage: FC = () => {
                   <div style={{display: "flex", gap: "8px"}}>
                     <input type="text" className="field-input" placeholder="User Name" value={editUserName} onChange={(e) => setEditUserName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleUpdateUser()} style={{flex: 1}} />
                     <select className="field-input" value={editUserRole} onChange={(e) => setEditUserRole(e.target.value as UserRole)} style={{width: "130px"}}>
+                      <option value="viewer">Viewer</option>
                       <option value="operator">Operator</option>
                       <option value="admin">Admin</option>
                     </select>
@@ -491,6 +493,7 @@ export const SettingsPage: FC = () => {
     </div>
   );
 };
+
 
 
 
