@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, send_file, Response
+﻿from flask import Flask, request, jsonify, send_file, Response
 from flask_cors import CORS
 import os
 import uuid
@@ -1196,6 +1196,10 @@ def test_sheets_connection():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500
 
+
+
+# Initialize database on module load (runs in production with gunicorn)
+init_db()
 
 if __name__ == "__main__":
     init_db()
