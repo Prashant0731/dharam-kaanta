@@ -1,4 +1,4 @@
-﻿from flask import Flask, request, jsonify, send_file, Response
+from flask import Flask, request, jsonify, send_file, Response
 from flask_cors import CORS
 import os
 import uuid
@@ -1220,3 +1220,5 @@ if __name__ == "__main__":
 
 
 
+
+# Trigger backend deployment - tare_photo migration fix
