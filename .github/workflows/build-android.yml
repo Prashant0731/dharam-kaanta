@@ -35,8 +35,18 @@ jobs:
       
       - name: Generate Gradle Wrapper
         run: |
-          # Use gradle from setup-gradle action
-          ./gradlew wrapper --gradle-version 8.5 || gradle wrapper --gradle-version 8.5
+          # Try multiple ways to generate wrapper
+          if command -v gradle &> /dev/null; then
+            gradle wrapper --gradle-version 8.5
+          elif [ -f ./gradlew ]; then
+            ./gradlew wrapper --gradle-version 8.5
+          else
+            # Download and use gradle directly
+            curl -L -o gradle-8.5-bin.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
+            unzip -q gradle-8.5-bin.zip
+            ./gradle-8.5/bin/gradle wrapper --gradle-version 8.5
+            rm -rf gradle-8.5 gradle-8.5-bin.zip
+          fi
       
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -90,7 +100,16 @@ jobs:
       
       - name: Generate Gradle Wrapper
         run: |
-          ./gradlew wrapper --gradle-version 8.5 || gradle wrapper --gradle-version 8.5
+          if command -v gradle &> /dev/null; then
+            gradle wrapper --gradle-version 8.5
+          elif [ -f ./gradlew ]; then
+            ./gradlew wrapper --gradle-version 8.5
+          else
+            curl -L -o gradle-8.5-bin.zip https://services.gradle.org/distributions/gradle-8.5-bin.zip
+            unzip -q gradle-8.5-bin.zip
+            ./gradle-8.5/bin/gradle wrapper --gradle-version 8.5
+            rm -rf gradle-8.5 gradle-8.5-bin.zip
+          fi
       
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
