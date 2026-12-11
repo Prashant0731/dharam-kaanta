@@ -1,4 +1,4 @@
-﻿import { FC, useState, useEffect, useMemo, useCallback } from 'react';
+import { FC, useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Search,
   Edit2,
@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { Entry, Settings } from '../types';
+import { Entry, Settings, User } from '../types';
 import { entriesApi, settingsApi } from '../services/api';
 import { downloadSlipPNG } from '../services/canvasPrint';
 import { Button } from '../components/Button';
@@ -25,6 +25,19 @@ export const DashboardPage: FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<number | null>(null);
   const [showSlipModal, setShowSlipModal] = useState<Entry | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  // Read current user from localStorage
+  useEffect(() => {
+    try {
+      const userStr = localStorage.getItem('dharam_kaanta_user');
+      if (userStr) {
+        setCurrentUser(JSON.parse(userStr));
+      }
+    } catch (e) {
+      console.warn('Failed to parse user from localStorage:', e);
+    }
+  }, []);
 
   // Load data from API
   useEffect(() => {
@@ -182,7 +195,7 @@ export const DashboardPage: FC = () => {
       if (thumbs.length === 0) {
         return (
           <div className='photos-cell'>
-            <span className='thumb-placeholder'>�</span>
+            <span className='thumb-placeholder'>?</span>
           </div>
         );
       }
@@ -453,6 +466,7 @@ export const DashboardPage: FC = () => {
                           className='sq-btn sq-del'
                           title='Delete Entry'
                           onClick={() => handleDelete(entry.id)}
+                          style={{ display: currentUser?.role === 'viewer' ? 'none' : 'inline-flex' }}
                         >
                           <Trash2 className='w-4 h-4' />
                         </button>
@@ -564,8 +578,8 @@ export const DashboardPage: FC = () => {
       <Modal
         isOpen={showDeleteConfirm !== null}
         onClose={() => setShowDeleteConfirm(null)}
-        title='Delete Entry'
         size='sm'
+       title='Delete Entry'
       >
         <p className='text-slate-600'>Are you sure you want to delete this entry? This action cannot be undone.</p>
         <div className='flex justify-end gap-3 mt-6'>

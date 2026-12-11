@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
+﻿import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react';
 import { X, Camera, RotateCcw, Check } from 'lucide-react';
 
 interface CameraModalProps {
@@ -55,40 +55,31 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
         setStream(mediaStream);
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
-          // Wait for video to be ready - improved for iOS Safari
+          // Try to play immediately - crucial for iOS Safari to preserve user gesture
+          const playPromise = videoRef.current.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {}); // Ignore errors, will retry on capture
+          }
+          
+          // Wait for video to be ready
           await new Promise<void>((resolve) => {
             if (videoRef.current) {
-              const onLoaded = async () => {
-                if (videoRef.current) {
-                  // Set up oncanplay handler
-                  videoRef.current.oncanplay = () => { 
-                    setVideoReady(true); 
-                    resolve(); 
-                  };
-                  // Also set a shorter timeout in case oncanplay doesn't fire (iOS Safari)
-                  setTimeout(() => { 
-                    if (videoRef.current && videoRef.current.videoWidth > 0) {
-                      setVideoReady(true); 
-                    }
-                    resolve(); 
-                  }, 1000);
-                  
-                  // Try to play the video - crucial for iOS Safari
-                  try {
-                    await videoRef.current.play();
-                  } catch (e) {
-                    // play() might fail if not user gesture, but we have the gesture from the click
-                    console.warn('Video play failed:', e);
-                  }
-                } else {
-                  resolve();
-                }
+              const onLoaded = () => {
+                setVideoReady(true);
+                resolve();
               };
               if (videoRef.current.readyState >= 1) {
                 onLoaded();
               } else {
                 videoRef.current.onloadedmetadata = onLoaded;
               }
+              // Fallback timeout in case onloadedmetadata doesn't fire
+              setTimeout(() => {
+                if (videoRef.current && videoRef.current.videoWidth > 0) {
+                  setVideoReady(true);
+                }
+                resolve();
+              }, 1000);
             } else {
               resolve();
             }
@@ -163,7 +154,7 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
       setFacingMode(prev => prev === 'environment' ? 'user' : 'environment');
     };
 
-        const takePhoto = async () => {
+    const takePhoto = async () => {
       if (!videoRef.current || !canvasRef.current) return;
       
       const video = videoRef.current;
@@ -347,10 +338,3 @@ export const CameraModal = forwardRef<CameraModalMethods, CameraModalProps>(
 CameraModal.displayName = 'CameraModal';
 
 export default CameraModal;
-
-
-
-
-
-
-
