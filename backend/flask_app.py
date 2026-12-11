@@ -787,6 +787,12 @@ def delete_user(user_id):
     return jsonify({"message": "User deleted"})
 
 
+
+# Test endpoint
+@app.route('/api/v1/test', methods=['GET'])
+def test_endpoint():
+    return jsonify({'message': 'Test endpoint works'})
+
 # Settings endpoints
 @app.route("/api/v1/settings", methods=["GET"])
 def get_settings():
