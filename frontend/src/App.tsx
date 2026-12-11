@@ -155,7 +155,7 @@ export const App: FC = () => {
     setLoggedInUser(user);
     setShowLoginPage(false);
     unlockSystem();
-    showToast('Welcome, ' + user.name + ' (' + user.role + ')', 'success');
+    showToast('Welcome, ' + (user.name.split(" (")[0] || user.name), 'success');
     // Store user in localStorage for ReportsPage admin check
     localStorage.setItem('dharam_kaanta_user', JSON.stringify(user));
     

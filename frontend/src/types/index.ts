@@ -38,6 +38,8 @@ export interface Settings {
   vehicles: string[];
   pin: string;
   seeded: boolean;
+  timezone: string;
+  timeFormat: "12h" | "24h";
   [key: string]: string | string[] | boolean;
 }
 

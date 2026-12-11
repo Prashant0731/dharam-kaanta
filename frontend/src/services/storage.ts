@@ -25,6 +25,8 @@ const DEFAULT_SETTINGS: Settings = {
     vehicles: config.defaultVehicles,
     pin: config.defaultPin,
     seeded: false,
+    timezone: config.defaultTimezone,
+    timeFormat: config.defaultTimeFormat,
   };
 
 // Default users are now managed by the backend
@@ -250,4 +252,3 @@ export function importAllData(data: { entries: Entry[]; settings: Settings; user
     saveUsers([...existingUsers, ...newUsers]);
   }
 }
-
