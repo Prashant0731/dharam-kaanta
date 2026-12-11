@@ -2,7 +2,7 @@ import { FC, useState, useRef, MouseEvent, ChangeEvent } from 'react';
 import { Camera, Image, X, Maximize2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { compressImage, validateImageFile } from '../services/image';
-import { CameraModal } from './CameraModal';
+import { CameraModal, CameraModalMethods } from './CameraModal';
 
 interface PhotoCardProps {
   value: string;
@@ -27,6 +27,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
   const [compressing, setCompressing] = useState(false);
   const [showRemove, setShowRemove] = useState(false);
   const [showCameraModal, setShowCameraModal] = useState(false);
+  const cameraModalRef = useRef<CameraModalMethods>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -55,6 +56,10 @@ export const PhotoCard: FC<PhotoCardProps> = ({
 
   const openCameraModal = () => {
     setShowCameraModal(true);
+    // Call startCamera with user gesture context (for iOS Safari)
+    setTimeout(() => {
+      cameraModalRef.current?.start();
+    }, 0);
   };
 
   const handleCameraCapture = (base64: string) => {
@@ -205,6 +210,7 @@ export const PhotoCard: FC<PhotoCardProps> = ({
 
       {/* Camera Modal */}
       <CameraModal
+        ref={cameraModalRef}
         isOpen={showCameraModal}
         onClose={() => setShowCameraModal(false)}
         onCapture={handleCameraCapture}
