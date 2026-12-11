@@ -100,6 +100,36 @@ def init_db():
             cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS tare_photo TEXT")
         except Exception:
             pass  # Column already exists
+
+        # Migration: Add party_name column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS party_name TEXT")
+        except Exception:
+            pass  # Column already exists
+
+        # Migration: Add entry_exit column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS entry_exit TEXT DEFAULT 'Entry'")
+        except Exception:
+            pass  # Column already exists
+
+        # Migration: Add remark column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS remark TEXT")
+        except Exception:
+            pass  # Column already exists
+
+        # Migration: Add operator column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS operator TEXT")
+        except Exception:
+            pass  # Column already exists
+
+        # Migration: Add invoice_no column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN IF NOT EXISTS invoice_no TEXT")
+        except Exception:
+            pass  # Column already exists
     else:
         # SQLite syntax
         cursor.execute("""
@@ -129,6 +159,36 @@ def init_db():
         # Migration: Add tare_photo column if it doesn't exist
         try:
             cursor.execute("ALTER TABLE entries ADD COLUMN tare_photo TEXT")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
+        # Migration: Add party_name column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN party_name TEXT")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
+        # Migration: Add entry_exit column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN entry_exit TEXT DEFAULT 'Entry'")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
+        # Migration: Add remark column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN remark TEXT")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
+        # Migration: Add operator column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN operator TEXT")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
+        # Migration: Add invoice_no column if it doesn't exist
+        try:
+            cursor.execute("ALTER TABLE entries ADD COLUMN invoice_no TEXT")
         except sqlite3.OperationalError:
             pass  # Column already exists
     # Create users table (for both PostgreSQL and SQLite)
@@ -193,6 +253,71 @@ def init_db():
     conn.commit()
     conn.close()
 
+    # Create settings table (for both PostgreSQL and SQLite)
+    conn = get_db()
+    cursor = conn.cursor()
+    if DB_TYPE == "postgres":
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                id INTEGER PRIMARY KEY DEFAULT 1,
+                title TEXT DEFAULT 'Dharam Kaanta',
+                subtitle TEXT DEFAULT 'Weighbridge Management System',
+                address TEXT DEFAULT '',
+                gst TEXT DEFAULT '',
+                operators TEXT DEFAULT '["Operator 1", "Operator 2"]',
+                active_operator TEXT DEFAULT 'Operator 1',
+                materials TEXT DEFAULT '["Sand", "Gravel (20mm)", "Stone Dust", "Cement (OPC 53)", "M-Sand"]',
+                parties TEXT DEFAULT '["Shree Ram Traders", "Mahadev Construction", "Jai Bhole Cement", "Sai Stone Crusher", "Om Sai Traders"]',
+                vehicles TEXT DEFAULT '["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"]',
+                pin TEXT DEFAULT '1234',
+                seeded BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+    else:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                id INTEGER PRIMARY KEY DEFAULT 1,
+                title TEXT DEFAULT 'Dharam Kaanta',
+                subtitle TEXT DEFAULT 'Weighbridge Management System',
+                address TEXT DEFAULT '',
+                gst TEXT DEFAULT '',
+                operators TEXT DEFAULT '["Operator 1", "Operator 2"]',
+                active_operator TEXT DEFAULT 'Operator 1',
+                materials TEXT DEFAULT '["Sand", "Gravel (20mm)", "Stone Dust", "Cement (OPC 53)", "M-Sand"]',
+                parties TEXT DEFAULT '["Shree Ram Traders", "Mahadev Construction", "Jai Bhole Cement", "Sai Stone Crusher", "Om Sai Traders"]',
+                vehicles TEXT DEFAULT '["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"]',
+                pin TEXT DEFAULT '1234',
+                seeded INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+    # Insert default settings if table is empty
+    cursor.execute("SELECT COUNT(*) as cnt FROM settings")
+    if cursor.fetchone()["cnt"] == 0:
+        import json
+        now = datetime.now().isoformat()
+        operators_json = json.dumps(["Operator 1", "Operator 2"])
+        materials_json = json.dumps(["Sand", "Gravel (20mm)", "Stone Dust", "Cement (OPC 53)", "M-Sand"])
+        parties_json = json.dumps(["Shree Ram Traders", "Mahadev Construction", "Jai Bhole Cement", "Sai Stone Crusher", "Om Sai Traders"])
+        vehicles_json = json.dumps(["MH-12-AB-1234", "MH-12-CD-5678", "MH-14-EF-9012", "MH-12-GH-3456", "MH-12-IJ-7890"])
+        if DB_TYPE == "postgres":
+            cursor.execute("""
+                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, created_at, updated_at)
+                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', %s, 'Operator 1', %s, %s, %s, '1234', FALSE, %s, %s)
+            """, (operators_json, materials_json, parties_json, vehicles_json, now, now))
+        else:
+            cursor.execute("""
+                INSERT INTO settings (id, title, subtitle, address, gst, operators, active_operator, materials, parties, vehicles, pin, seeded, created_at, updated_at)
+                VALUES (1, 'Dharam Kaanta', 'Weighbridge Management System', '', '', ?, 'Operator 1', ?, ?, ?, '1234', 0, ?, ?)
+            """, (operators_json, materials_json, parties_json, vehicles_json, now, now))
+
+    conn.commit()
+    conn.close()
+
 def calc_net_money(tare, gross):
     t = float(tare) if tare else 0
     g = float(gross) if gross else 0
@@ -239,6 +364,11 @@ def row_to_dict(row):
         "saved": d.get("saved"),
         "createdAt": d.get("createdAt") or d.get("created_at"),
         "updatedAt": d.get("updatedAt") or d.get("updated_at"),
+        "partyName": d.get("party_name"),
+        "entryExit": d.get("entry_exit") or "Entry",
+        "remark": d.get("remark"),
+        "operator": d.get("operator"),
+        "invoiceNo": d.get("invoice_no"),
     }
 
 
@@ -265,6 +395,46 @@ def user_to_dict(row):
         "updatedAt": d.get("updated_at"),
     }
 
+
+
+def settings_to_dict(row):
+    """Convert settings row to dict"""
+    import json
+    if DB_TYPE == "postgres":
+        d = dict(row)
+    else:
+        d = {
+            "id": row["id"],
+            "title": row["title"],
+            "subtitle": row["subtitle"],
+            "address": row["address"],
+            "gst": row["gst"],
+            "operators": row["operators"],
+            "active_operator": row["active_operator"],
+            "materials": row["materials"],
+            "parties": row["parties"],
+            "vehicles": row["vehicles"],
+            "pin": row["pin"],
+            "seeded": row["seeded"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+    return {
+        "id": d.get("id"),
+        "title": d.get("title"),
+        "subtitle": d.get("subtitle"),
+        "address": d.get("address"),
+        "gst": d.get("gst"),
+        "operators": json.loads(d.get("operators") or "[]"),
+        "activeOperator": d.get("active_operator"),
+        "materials": json.loads(d.get("materials") or "[]"),
+        "parties": json.loads(d.get("parties") or "[]"),
+        "vehicles": json.loads(d.get("vehicles") or "[]"),
+        "pin": d.get("pin"),
+        "seeded": d.get("seeded"),
+        "createdAt": d.get("created_at"),
+        "updatedAt": d.get("updated_at"),
+    }
 
 
 def get_next_sno():
@@ -379,11 +549,13 @@ def create_entry():
     
     ph = get_placeholder()
     query = (
-        "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, saved, created_at, updated_at) "
-        "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
+        "INSERT INTO entries (id, sno, tyre_type, vehicle, tare, gross, net, money, vehicle_photo, gross_photo, tare_photo, party_name, entry_exit, remark, operator, invoice_no, saved, created_at, updated_at) "
+        "VALUES (" + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ", " + ph + ")"
     )
     cursor.execute(query, (entry_id, sno, data.get("tyre_type", config.DEFAULT_TYRE_TYPE), data.get("vehicle"), data.get("tare"), data.get("gross"),
-          net, money, data.get("vehiclePhoto"), data.get("grossPhoto"), data.get("tarePhoto"), False, now, now))
+          net, money, data.get("vehiclePhoto"), data.get("grossPhoto"), data.get("tarePhoto"),
+          data.get("partyName"), data.get("entryExit", "Entry"), data.get("remark"), data.get("operator"),
+          data.get("invoiceNo"), False, now, now))
     conn.commit()
     
     cursor.execute("SELECT * FROM entries WHERE id = " + get_placeholder(), (entry_id,))
@@ -419,6 +591,11 @@ def update_entry(entry_id):
         "vehiclePhoto": "vehicle_photo",
         "grossPhoto": "gross_photo",
         "tarePhoto": "tare_photo",
+        "partyName": "party_name",
+        "entryExit": "entry_exit",
+        "remark": "remark",
+        "operator": "operator",
+        "invoiceNo": "invoice_no",
         "saved": "saved",
     }
     for field, column in field_to_column.items():
@@ -602,6 +779,66 @@ def delete_user(user_id):
     conn.commit()
     conn.close()
     return jsonify({"message": "User deleted"})
+
+
+# Settings endpoints
+@app.route("/api/v1/settings", methods=["GET"])
+def get_settings():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM settings WHERE id = 1")
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        return jsonify({"error": "Settings not found"}), 404
+    return jsonify(settings_to_dict(row))
+
+
+@app.route("/api/v1/settings", methods=["PUT"])
+def update_settings():
+    data = request.get_json()
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    import json
+    now = datetime.now().isoformat()
+    
+    ph = get_placeholder()
+    update_fields = []
+    params = []
+    
+    field_mapping = {
+        "title": "title",
+        "subtitle": "subtitle",
+        "address": "address",
+        "gst": "gst",
+        "operators": "operators",
+        "activeOperator": "active_operator",
+        "materials": "materials",
+        "parties": "parties",
+        "vehicles": "vehicles",
+        "pin": "pin",
+    }
+    
+    for field, column in field_mapping.items():
+        if field in data:
+            update_fields.append(column + " = " + ph)
+            val = data[field]
+            if field in ["operators", "materials", "parties", "vehicles"]:
+                val = json.dumps(val)
+            params.append(val)
+    
+    update_fields.append("updated_at = " + ph)
+    params.append(now)
+    
+    if update_fields:
+        cursor.execute("UPDATE settings SET " + ", ".join(update_fields) + " WHERE id = 1", params)
+        conn.commit()
+    
+    cursor.execute("SELECT * FROM settings WHERE id = 1")
+    row = cursor.fetchone()
+    conn.close()
+    return jsonify(settings_to_dict(row))
 
 
 # Export endpoints

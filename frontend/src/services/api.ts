@@ -9,7 +9,7 @@ const API_BASE_URL =
 function transformEntry(backendEntry: any): Entry {
   return {
     id: parseInt(backendEntry.sno) || Date.now(),
-    invoiceNo: backendEntry.id || "",
+    invoiceNo: backendEntry.invoiceNo || backendEntry.id || "",
     date: backendEntry.createdAt
       ? new Date(backendEntry.createdAt).toISOString().split("T")[0]
       : new Date().toISOString().split("T")[0],
@@ -25,14 +25,14 @@ function transformEntry(backendEntry: any): Entry {
           hour12: false,
         }),
     vehicleNo: backendEntry.vehicle || "",
-    partyName: "", // Not in backend yet
+    partyName: backendEntry.partyName || "",
     material: backendEntry.tyreType || "Radial",
     gross: parseFloat(backendEntry.gross) || 0,
     tare: parseFloat(backendEntry.tare) || 0,
     net: backendEntry.net || 0,
-    entryExit: "Entry" as EntryExitType,
-    remark: "",
-    operator: "", // Not in backend yet
+    entryExit: (backendEntry.entryExit || "Entry") as EntryExitType,
+    remark: backendEntry.remark || "",
+    operator: backendEntry.operator || "",
     photos: {
       vehicle: backendEntry.vehiclePhoto || "",
       gross: backendEntry.grossPhoto || "",
@@ -52,6 +52,11 @@ function transformEntryToBackend(entry: Partial<Entry>): any {
     vehiclePhoto: entry.photos?.vehicle,
     grossPhoto: entry.photos?.gross,
     tarePhoto: entry.photos?.tare,
+    partyName: entry.partyName,
+    entryExit: entry.entryExit,
+    remark: entry.remark,
+    operator: entry.operator,
+    invoiceNo: entry.invoiceNo,
   };
 }
 
@@ -60,7 +65,7 @@ function transformUser(backendUser: any): User {
   return {
     id: backendUser.id,
     name: backendUser.name,
-    role: backendUser.role as "admin" | "operator",
+    role: backendUser.role as "admin" | "operator" | "viewer",
     pin: backendUser.pin,
   };
 }
@@ -87,23 +92,23 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
 }
 
 // Default settings - use config for environment-based defaults
-import { getConfig } from '../config';
+import { getConfig } from "../config";
 const config = getConfig();
 
 const DEFAULT_SETTINGS: Settings = {
-    title: config.appName,
-    subtitle: config.appSubtitle,
-    address: "",
-    gst: "",
-    logo: "",
-    operators: config.defaultOperators,
-    activeOperator: config.defaultActiveOperator,
-    materials: config.defaultMaterials,
-    parties: config.defaultParties,
-    vehicles: config.defaultVehicles,
-    pin: config.defaultPin,
-    seeded: false,
-  };
+  title: config.appName,
+  subtitle: config.appSubtitle,
+  address: "",
+  gst: "",
+  logo: "",
+  operators: config.defaultOperators,
+  activeOperator: config.defaultActiveOperator,
+  materials: config.defaultMaterials,
+  parties: config.defaultParties,
+  vehicles: config.defaultVehicles,
+  pin: config.defaultPin,
+  seeded: false,
+};
 
 // Entries API
 export const entriesApi = {
@@ -230,29 +235,74 @@ export const usersApi = {
   },
 };
 
-// Settings API (stored in localStorage for now, can be moved to backend later)
+// Settings API (now using backend endpoints)
 export const settingsApi = {
   async get(): Promise<Settings> {
-    const data = localStorage.getItem("dharam_kaanta_settings");
-    if (data) {
-      return JSON.parse(data) as Settings;
+    try {
+      const data = await fetchApi<any>("/settings");
+      return {
+        title: data.title,
+        subtitle: data.subtitle,
+        address: data.address || "",
+        gst: data.gst || "",
+        logo: data.logo || "",
+        operators: data.operators || [],
+        activeOperator: data.activeOperator || "",
+        materials: data.materials || [],
+        parties: data.parties || [],
+        vehicles: data.vehicles || [],
+        pin: data.pin || "1234",
+        seeded: data.seeded || false,
+      };
+    } catch (error) {
+      console.warn("Failed to fetch settings from backend, using defaults:", error);
+      return DEFAULT_SETTINGS;
     }
-    return DEFAULT_SETTINGS;
   },
 
   async update(settings: Partial<Settings>): Promise<Settings> {
-    const current = await this.get();
-    // Filter out undefined values from partial settings
-    const filtered: Record<string, any> = {};
-    for (const key of Object.keys(settings)) {
-      const value = (settings as any)[key];
-      if (value !== undefined) {
-        filtered[key] = value;
+    try {
+      // Filter out undefined values from partial settings
+      const filtered: Record<string, any> = {};
+      for (const key of Object.keys(settings)) {
+        const value = (settings as any)[key];
+        if (value !== undefined) {
+          filtered[key] = value;
+        }
       }
+      const data = await fetchApi<any>("/settings", {
+        method: "PUT",
+        body: JSON.stringify(filtered),
+      });
+      return {
+        title: data.title,
+        subtitle: data.subtitle,
+        address: data.address || "",
+        gst: data.gst || "",
+        logo: data.logo || "",
+        operators: data.operators || [],
+        activeOperator: data.activeOperator || "",
+        materials: data.materials || [],
+        parties: data.parties || [],
+        vehicles: data.vehicles || [],
+        pin: data.pin || "1234",
+        seeded: data.seeded || false,
+      };
+    } catch (error) {
+      console.warn("Failed to update settings on backend, using localStorage:", error);
+      // Fallback to localStorage
+      const current = await this.get();
+      const filtered: Record<string, any> = {};
+      for (const key of Object.keys(settings)) {
+        const value = (settings as any)[key];
+        if (value !== undefined) {
+          filtered[key] = value;
+        }
+      }
+      const updated = { ...current, ...filtered } as Settings;
+      localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updated));
+      return updated;
     }
-    const updated = { ...current, ...filtered } as Settings;
-    localStorage.setItem("dharam_kaanta_settings", JSON.stringify(updated));
-    return updated;
   },
 };
 
@@ -308,6 +358,3 @@ export async function checkHealth(): Promise<{
   }
   return response.json();
 }
-
-
-
