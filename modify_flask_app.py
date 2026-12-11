@@ -60,7 +60,7 @@ new_code = '''        # Migration: Add tare_photo column if it doesn't exist
             cursor.execute(\"\"\"
                 INSERT INTO users (id, name, role, pin, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-            \"\"\", (str(uuid.uuid4()), \"Admin\", \"admin\", \"admin123\", now, now))
+            \"\"\", (str(uuid.uuid4()), \"Admin\", \"admin\", \"1234\", now, now))
 
     conn.commit()
     conn.close()'''
@@ -77,3 +77,4 @@ else:
     if idx >= 0:
         print('Found at index:', idx)
         print(content[idx:idx+500])
+

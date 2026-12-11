@@ -1,4 +1,4 @@
-﻿{
+{
   "users": [
     {
       "id": "fd78ddf2-b0a7-4ec6-9f37-c3e5069e5c3d",
@@ -12,7 +12,7 @@
       "id": "5d70454c-efd7-4a90-adb5-052ea3fa42ed",
       "name": "Admin",
       "role": "admin",
-      "pin": "admin123",
+      "pin": "1234",
       "created_at": "2026-12-10T14:42:20.617657",
       "updated_at": "2026-12-10T14:42:20.617657"
     }
