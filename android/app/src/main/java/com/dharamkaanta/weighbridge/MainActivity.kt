@@ -4,11 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.NavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldState
-import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,16 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dharamkaanta.weighbridge.data.model.DashboardStats
 import com.dharamkaanta.weighbridge.data.model.Entry
 import com.dharamkaanta.weighbridge.data.model.Settings
 import com.dharamkaanta.weighbridge.data.model.User
-import com.dharamkaanta.weighbridge.data.model.DashboardStats
 import com.dharamkaanta.weighbridge.data.repository.EntryRepository
 import com.dharamkaanta.weighbridge.data.repository.SettingsRepository
-import com.dharamkaanta.weighbridge.data.repository.UserRepository
 import com.dharamkaanta.weighbridge.data.repository.SyncRepository
+import com.dharamkaanta.weighbridge.data.repository.UserRepository
 import com.dharamkaanta.weighbridge.ui.navigation.AppNavHost
 import com.dharamkaanta.weighbridge.ui.navigation.Screen
 import com.dharamkaanta.weighbridge.ui.screen.pinlock.PinLockScreen
@@ -121,7 +136,7 @@ fun MainScreen(
     val isUnlocked = remember { mutableStateOf(false) }
     
     // Check PIN lock on first load
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         if (settings.pin.isNotBlank()) {
             showPinLock.value = true
         } else {
@@ -139,7 +154,7 @@ fun MainScreen(
         Scaffold(
             scaffoldState = scaffoldState,
             topBar = {
-                androidx.compose.material3.TopAppBar(
+                TopAppBar(
                     title = { 
                         Text(
                             text = viewModel.currentScreen.title,
@@ -148,16 +163,16 @@ fun MainScreen(
                         )
                     },
                     navigationIcon = {
-                        androidx.compose.material3.IconButton(onClick = { scope.launch { scaffoldState.drawerState.open() } }) {
-                            androidx.compose.material.icons.filled.Menu
+                        IconButton(onClick = { scope.launch { scaffoldState.drawerState.open() } }) {
+                            Menu
                         }
                     },
                     actions = {
-                        androidx.compose.material3.IconButton(onClick = onLogout) {
-                            androidx.compose.material.icons.filled.Logout
+                        IconButton(onClick = onLogout) {
+                            Logout
                         }
                     },
-                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = DharamKaantaColors.PrimaryBlue
                     )
                 )
@@ -193,7 +208,7 @@ fun NavigationDrawer(
     currentScreen: Screen,
     onScreenClick: (Screen) -> Unit
 ) {
-    androidx.compose.material3.NavigationDrawer(
+    NavigationDrawer(
         modifier = Modifier.width(280.dp)
     ) {
         Column(
@@ -208,13 +223,13 @@ fun NavigationDrawer(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = \"Dharam Kaanta\",
+                    text = "Dharam Kaanta",
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     color = DharamKaantaColors.PrimaryBlue
                 )
                 Text(
-                    text = \"Weighbridge Management\",
+                    text = "Weighbridge Management",
                     fontSize = 14.sp,
                     color = DharamKaantaColors.TextSecondary
                 )
@@ -238,7 +253,7 @@ fun DrawerItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    androidx.compose.material3.Text(
+    Text(
         text = screen.title,
         fontSize = 16.sp,
         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -248,30 +263,7 @@ fun DrawerItem(
             .padding(16.dp)
             .background(
                 if (isSelected) DharamKaantaColors.PrimaryBlue.copy(alpha = 0.1f) else Color.Transparent,
-                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
-            )
-            .fillMaxWidth()
-            .wrapContentWidth(Alignment.Center)
-    )
-}
-
-@Composable
-fun DrawerItem(
-    screen: Screen,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    androidx.compose.material3.Text(
-        text = screen.title,
-        fontSize = 16.sp,
-        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-        color = if (isSelected) DharamKaantaColors.PrimaryBlue else DharamKaantaColors.TextPrimary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .background(
-                if (isSelected) DharamKaantaColors.PrimaryBlue.copy(alpha = 0.1f) else Color.Transparent,
-                androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                RoundedCornerShape(8.dp)
             )
             .fillMaxWidth()
             .wrapContentWidth(Alignment.Center)
