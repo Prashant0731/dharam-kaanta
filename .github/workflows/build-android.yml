@@ -1,4 +1,4 @@
-﻿name: Build Android App
+name: Build Android App
 
 on:
   push:
@@ -66,7 +66,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, "refs/tags/v")
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
