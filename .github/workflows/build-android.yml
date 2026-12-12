@@ -35,6 +35,10 @@ jobs:
         working-directory: ./android
         run: chmod +x gradlew
       
+      - name: Accept Android licenses
+        working-directory: ./android
+        run: yes | ./gradlew :app:licenseAccept
+      
       - name: Build Debug APK
         working-directory: ./android
         run: ./gradlew assembleDebug --stacktrace
