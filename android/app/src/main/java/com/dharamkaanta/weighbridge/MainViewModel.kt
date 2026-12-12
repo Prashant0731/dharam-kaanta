@@ -4,11 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dharamkaanta.weighbridge.ui.navigation.Screen
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import dagger.hilt.android.lifecycle.HiltViewModel
 
-@HiltViewModel
-class MainViewModel @Inject constructor() : ViewModel() {
+class MainViewModel : ViewModel() {
     
     private var _currentScreen = androidx.lifecycle.MutableLiveData<Screen>(Screen.Dashboard)
     val currentScreen: Screen

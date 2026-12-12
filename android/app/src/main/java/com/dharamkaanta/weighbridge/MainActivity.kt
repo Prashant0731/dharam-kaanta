@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dharamkaanta.weighbridge.data.model.DashboardStats
 import com.dharamkaanta.weighbridge.data.model.Entry
@@ -53,16 +52,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectAsStateWithLifecycle
-import javax.inject.Inject
-import dagger.hilt.android.AndroidEntryPoint
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    
-    @Inject lateinit var entryRepository: EntryRepository
-    @Inject lateinit var settingsRepository: SettingsRepository
-    @Inject lateinit var userRepository: UserRepository
-    @Inject lateinit var syncRepository: SyncRepository
     
     private val viewModel: MainViewModel by viewModels()
     
@@ -89,14 +80,15 @@ class MainActivity : ComponentActivity() {
     }
     
     private fun initializeData() {
+        val app = DharamKaantaApplication.get(this)
         CoroutineScope(Dispatchers.IO).launch {
             // Load initial data
-            entryRepository.getAllEntries().first()
-            settingsRepository.getSettings().first()
-            userRepository.getAllUsers().first()
+            app.entryRepository.getAllEntries().first()
+            app.settingsRepository.getSettings().first()
+            app.userRepository.getAllUsers().first()
             
             // Sync users from server
-            syncRepository.syncUsers(object : SyncRepository.SyncCallback {
+            app.syncRepository.syncUsers(object : SyncRepository.SyncCallback {
                 override fun onSuccess(message: String) {
                     // Update UI
                 }
