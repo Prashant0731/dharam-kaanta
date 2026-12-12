@@ -74,7 +74,7 @@ dependencies {
     ksp("androidx.room:room-compiler:$room_version")
     
     // Hilt Dependency Injection
-    val hilt_version = "2.51.1"
+    val hilt_version = "2.52"
     implementation("com.google.dagger:hilt-android:$hilt_version")
     kapt("com.google.dagger:hilt-compiler:$hilt_version")
     
