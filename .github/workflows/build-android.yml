@@ -15,10 +15,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./android
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -31,32 +27,37 @@ jobs:
           cache: "gradle"
       
       - name: Generate Gradle Wrapper
+        working-directory: ./android
         run: gradle wrapper --gradle-version 8.5
       
       - name: Grant execute permission for gradlew
+        working-directory: ./android
         run: chmod +x gradlew
       
       - name: Build Debug APK
+        working-directory: ./android
         run: ./gradlew assembleDebug --stacktrace
       
       - name: Build Release APK
+        working-directory: ./android
         run: ./gradlew assembleRelease --stacktrace
       
       - name: Run Unit Tests
+        working-directory: ./android
         run: ./gradlew test --stacktrace
       
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
       
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/release/*.apk
           retention-days: 30
 
   release:
@@ -65,10 +66,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    defaults:
-      run:
-        working-directory: ./android
-    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -81,23 +78,27 @@ jobs:
           cache: "gradle"
       
       - name: Generate Gradle Wrapper
+        working-directory: ./android
         run: gradle wrapper --gradle-version 8.5
       
       - name: Grant execute permission for gradlew
+        working-directory: ./android
         run: chmod +x gradlew
       
       - name: Build Release APK
+        working-directory: ./android
         run: ./gradlew assembleRelease --stacktrace
       
       - name: Build Release AAB
+        working-directory: ./android
         run: ./gradlew bundleRelease --stacktrace
       
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
           files: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
